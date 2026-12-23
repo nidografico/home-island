@@ -207,9 +207,7 @@ app.whenReady().then(() => {
   ipcMain.handle('perm:open', (_e, pane: SettingsPane) => openSystemSettings(pane))
   ipcMain.handle('perm:automation', async () => {
     if (!mac) return true
-    const a = await mac.requestAutomation('Spotify')
-    const b = await mac.requestAutomation('Music')
-    return a || b
+    return mac.requestAutomation()
   })
   ipcMain.handle('perm:complete', () => completeSetup())
 

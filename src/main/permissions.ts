@@ -20,7 +20,7 @@ export async function getPermissions(mac: MacMediaProvider | null): Promise<Perm
   return {
     platform: process.platform,
     notifications: Notification.isSupported() ? notificationsTested : 'denied',
-    automation: process.platform !== 'darwin' ? 'not-needed' : mac?.automationDenied ? 'denied' : mac ? 'unknown' : 'unknown',
+    automation: process.platform !== 'darwin' ? 'not-needed' : mac?.automationDenied ? 'denied' : mac?.automationGranted ? 'granted' : 'unknown',
     musicFolders
   }
 }

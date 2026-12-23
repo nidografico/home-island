@@ -1,4 +1,7 @@
 import { execFile } from 'child_process'
+import { existsSync } from 'fs'
+import { homedir } from 'os'
+import { join } from 'path'
 import type { MediaCommand, NowPlaying } from '../../shared/types'
 import type { MediaProvider } from './index'
 
@@ -48,6 +51,7 @@ function run(script: string): Promise<string> {
 
 export class MacMediaProvider implements MediaProvider {
   automationDenied = false
+  automationGranted = false
   private lastApp: 'Spotify' | 'Music' | null = null
 
   async get(): Promise<NowPlaying | null> {
@@ -75,6 +79,7 @@ export class MacMediaProvider implements MediaProvider {
         artwork: art || undefined
       }))
     if (!rows.length) return null
+    this.automationGranted = true
     const row = rows.find((r) => r.playing) ?? rows[0]
     this.lastApp = row.source === 'spotify' ? 'Spotify' : 'Music'
     return { ...row, app: this.lastApp }
@@ -90,16 +95,32 @@ export class MacMediaProvider implements MediaProvider {
     await run(`if application "${target}" is running then tell application "${target}" to ${verb}`)
   }
 
-  /** Lanza la solicitud de permiso de Automatización de macOS para la app indicada. */
-  async requestAutomation(appName: 'Spotify' | 'Music'): Promise<boolean> {
-    try {
-      await run(`if application "${appName}" is running then tell application "${appName}" to get player state`)
-      this.automationDenied = false
-      return true
-    } catch (e) {
-      if (String(e).includes('-1743')) this.automationDenied = true
-      return false
+  /**
+   * Lanza la solicitud de permiso de Automatización de macOS.
+   * Si ninguna app de música está abierta, abre Spotify (si está instalado) o Música,
+   * porque macOS solo pregunta cuando se envía un evento a una app en ejecución.
+   */
+  async requestAutomation(): Promise<boolean> {
+    const running = async (name: string) =>
+      (await run(`return application "${name}" is running`).catch(() => 'false')).trim() === 'true'
+    const hasSpotify = existsSync('/Applications/Spotify.app') || existsSync(join(homedir(), 'Applications/Spotify.app'))
+    let targets: string[] = []
+    if (await running('Spotify')) targets.push('Spotify')
+    if (await running('Music')) targets.push('Music')
+    if (!targets.length) targets = [hasSpotify ? 'Spotify' : 'Music']
+    let ok = false
+    for (const name of targets) {
+      try {
+        // Sin "if running": así abre la app si hace falta y macOS muestra el aviso.
+        await run(`tell application "${name}" to get player state`)
+        ok = true
+      } catch (e) {
+        if (String(e).includes('-1743')) this.automationDenied = true
+      }
     }
+    if (ok) this.automationDenied = false
+    this.automationGranted = ok
+    return ok
   }
 
   dispose(): void {}

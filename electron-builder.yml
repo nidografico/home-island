@@ -16,7 +16,8 @@ publish:
 mac:
   category: public.app-category.music
   icon: resources/icon.png
-  identity: null
+  identity: "-"
+  hardenedRuntime: false
   target:
     - target: dmg
       arch: [arm64, x64]

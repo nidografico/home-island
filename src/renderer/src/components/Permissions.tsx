@@ -49,7 +49,7 @@ export function PermissionRows({ status, refresh, onPickMusic }: { status: Permi
           <strong>Control de música</strong>
           <span>
             {mac
-              ? 'Permite que Home Island controle Spotify y Música (Automatización). Abre una de esas apps antes.'
+              ? 'Permite que Home Island controle Spotify y Música (Automatización). Al pulsar Solicitar se abre la app de música y macOS te preguntará.'
               : 'Windows comparte la música en reproducción de forma automática. No hace falta ningún permiso.'}
           </span>
         </div>
