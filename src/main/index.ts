@@ -1,0 +1,226 @@
+import {
+  app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, protocol, screen, shell, Tray
+} from 'electron'
+import { extname, join } from 'path'
+import { pathToFileURL } from 'url'
+import { getSettings, onSettingsChange, setSettings } from './settings'
+import { createProvider, MediaPoller } from './media'
+import { MacMediaProvider } from './media/mac'
+import { AUDIO_EXT, buildIndex, searchLocal, searchOnline } from './search'
+import { describe, listDir } from './files'
+import { completeSetup, getPermissions, openSystemSettings, SettingsPane, testNotification } from './permissions'
+import { checkForUpdates, getUpdateStatus, initUpdater, installUpdate } from './updater'
+import type { IslandRect, MediaCommand, Settings } from '../shared/types'
+
+const WIN_W = 760
+const WIN_H = 440
+const isMac = process.platform === 'darwin'
+
+let win: BrowserWindow | null = null
+let tray: Tray | null = null
+let islandRect: IslandRect = { x: WIN_W / 2 - 110, y: 0, width: 220, height: 36 }
+let hovering = false
+let forceInteractive = false
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'island-media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+])
+
+if (!app.requestSingleInstanceLock()) app.quit()
+
+const resource = (name: string) => join(app.getAppPath(), 'resources', name)
+
+function position(): void {
+  if (!win) return
+  const display = screen.getPrimaryDisplay()
+  const { x, y, width } = display.bounds
+  win.setBounds({ x: Math.round(x + (width - WIN_W) / 2), y, width: WIN_W, height: WIN_H })
+}
+
+/** En Mac con notch la barra de menús mide ~37 px en lugar de ~24. */
+function notchInfo(): { notch: boolean; barHeight: number } {
+  const d = screen.getPrimaryDisplay()
+  const barHeight = d.workArea.y - d.bounds.y
+  return { notch: isMac && barHeight > 30, barHeight: Math.max(barHeight, 24) }
+}
+
+function createWindow(): void {
+  win = new BrowserWindow({
+    width: WIN_W,
+    height: WIN_H,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    alwaysOnTop: true,
+    show: false,
+    backgroundColor: '#00000000',
+    title: 'Home Island',
+    icon: resource('icon.png'),
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+  win.setAlwaysOnTop(true, 'screen-saver')
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  win.setIgnoreMouseEvents(true, { forward: true })
+  position()
+
+  win.once('ready-to-show', () => win?.showInactive())
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  if (process.env['ELECTRON_RENDERER_URL']) win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  else win.loadFile(join(__dirname, '../renderer/index.html'))
+}
+
+/**
+ * La ventana es grande y transparente; solo la isla debe recibir clics.
+ * Revisamos el cursor de forma periódica (también funciona mientras se
+ * arrastra un archivo) y activamos los clics únicamente sobre la isla.
+ */
+function startHoverWatcher(): void {
+  setInterval(() => {
+    if (!win || win.isDestroyed()) return
+    const p = screen.getCursorScreenPoint()
+    const b = win.getBounds()
+    const pad = 4
+    const r = islandRect
+    const inside =
+      p.x >= b.x + r.x - pad && p.x <= b.x + r.x + r.width + pad &&
+      p.y >= b.y + r.y - pad && p.y <= b.y + r.y + r.height + pad
+    if (inside !== hovering) {
+      hovering = inside
+      win.setIgnoreMouseEvents(!(inside || forceInteractive), { forward: true })
+      win.webContents.send('island:hover', inside)
+    }
+  }, 40)
+}
+
+function createTray(): void {
+  const img = isMac
+    ? nativeImage.createFromPath(resource('trayTemplate.png'))
+    : nativeImage.createFromPath(resource('tray-win.png'))
+  if (isMac) img.setTemplateImage(true)
+  tray = new Tray(img)
+  tray.setToolTip('Home Island')
+  const menu = Menu.buildFromTemplate([
+    { label: 'Abrir ajustes', click: () => win?.webContents.send('island:open', 'settings') },
+    { label: 'Modo config (permisos)', click: () => { setSettings({ firstRun: true }); win?.webContents.send('island:open', 'setup') } },
+    { label: 'Buscar actualizaciones', click: () => checkForUpdates() },
+    { type: 'separator' },
+    { label: `Home Island ${app.getVersion()}`, enabled: false },
+    { label: 'Salir', role: 'quit' }
+  ])
+  tray.setContextMenu(menu)
+  tray.on('click', () => { if (!isMac) win?.webContents.send('island:open', 'music') })
+}
+
+function applyLoginItem(s: Settings): void {
+  if (!app.isPackaged) return
+  if (app.getLoginItemSettings().openAtLogin === s.launchAtLogin) return
+  app.setLoginItemSettings({ openAtLogin: s.launchAtLogin })
+}
+
+app.whenReady().then(() => {
+  if (isMac) app.dock?.hide()
+  app.setAppUserModelId('io.github.nidografico.homeisland')
+
+  protocol.handle('island-media', (req) => {
+    const p = new URL(req.url).searchParams.get('p') ?? ''
+    if (!AUDIO_EXT.has(extname(p).toLowerCase())) return new Response('No permitido', { status: 403 })
+    return net.fetch(pathToFileURL(p).toString(), { headers: req.headers })
+  })
+
+  createWindow()
+  createTray()
+  startHoverWatcher()
+  initUpdater(win!)
+  applyLoginItem(getSettings())
+  onSettingsChange(applyLoginItem)
+
+  const provider = createProvider()
+  const mac = provider instanceof MacMediaProvider ? provider : null
+  const poller = new MediaPoller(provider, (np, changed) => {
+    win?.webContents.send('media:update', np)
+    if (changed && np.playing && getSettings().notifyOnTrackChange && Notification.isSupported()) {
+      new Notification({ title: np.title, body: [np.artist, np.album].filter(Boolean).join(' — '), silent: true }).show()
+    }
+  })
+  poller.start()
+
+  screen.on('display-metrics-changed', position)
+  screen.on('display-added', position)
+  screen.on('display-removed', position)
+
+  if (getSettings().autoUpdate) setTimeout(() => checkForUpdates(), 8000)
+
+  // ---------- IPC ----------
+  ipcMain.handle('settings:get', () => getSettings())
+  ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => setSettings(patch))
+
+  ipcMain.on('island:rect', (_e, r: IslandRect) => { islandRect = r })
+  ipcMain.on('island:interactive', (_e, on: boolean) => {
+    forceInteractive = on
+    win?.setIgnoreMouseEvents(!(on || hovering), { forward: true })
+    if (on) win?.focus()
+  })
+  ipcMain.on('island:focus', () => win?.focus())
+
+  ipcMain.handle('media:get', () => poller.current)
+  ipcMain.handle('media:command', (_e, cmd: MediaCommand, arg?: number) => poller.command(cmd, arg))
+
+  ipcMain.handle('search:local', (_e, q: string) => searchLocal(q, getSettings().musicFolders))
+  ipcMain.handle('search:online', (_e, q: string) => searchOnline(q))
+  ipcMain.handle('search:reindex', () => buildIndex(getSettings().musicFolders, true))
+
+  ipcMain.handle('files:list', (_e, dir: string) => listDir(dir))
+  ipcMain.handle('files:describe', (_e, paths: string[]) => describe(paths))
+  ipcMain.handle('files:open', (_e, p: string) => shell.openPath(p))
+  ipcMain.handle('files:reveal', (_e, p: string) => shell.showItemInFolder(p))
+  ipcMain.handle('files:pickFolder', async () => {
+    forceInteractive = true
+    const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'] })
+    forceInteractive = false
+    return r.canceled ? null : r.filePaths[0]
+  })
+  ipcMain.on('files:startDrag', async (e, p: string) => {
+    const icon = await app.getFileIcon(p, { size: 'normal' }).catch(() => nativeImage.createFromPath(resource('icon.png')).resize({ width: 32 }))
+    e.sender.startDrag({ file: p, icon })
+  })
+  ipcMain.handle('url:open', (_e, url: string) => {
+    if (/^https:\/\//.test(url)) shell.openExternal(url)
+  })
+
+  ipcMain.handle('perm:status', () => getPermissions(mac))
+  ipcMain.handle('perm:testNotification', () => testNotification())
+  ipcMain.handle('perm:open', (_e, pane: SettingsPane) => openSystemSettings(pane))
+  ipcMain.handle('perm:automation', async () => {
+    if (!mac) return true
+    const a = await mac.requestAutomation('Spotify')
+    const b = await mac.requestAutomation('Music')
+    return a || b
+  })
+  ipcMain.handle('perm:complete', () => completeSetup())
+
+  ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, packaged: app.isPackaged, ...notchInfo() }))
+  ipcMain.handle('update:check', () => checkForUpdates())
+  ipcMain.handle('update:status', () => getUpdateStatus())
+  ipcMain.handle('update:install', () => installUpdate())
+  ipcMain.handle('app:quit', () => app.quit())
+
+  app.on('before-quit', () => provider.dispose())
+})
+
+app.on('second-instance', () => win?.webContents.send('island:open', 'music'))
+app.on('window-all-closed', () => app.quit())

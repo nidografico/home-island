@@ -1,0 +1,116 @@
+<p align="center">
+  <img src="resources/icon.png" width="120" alt="Home Island" />
+</p>
+
+<h1 align="center">Home Island</h1>
+
+<p align="center">
+  Una isla dinámica de código abierto para <b>Windows</b> y <b>macOS</b>.<br/>
+  Música, carpetas y búsqueda de canciones, todo sin salir de la isla.
+</p>
+
+<p align="center">
+  <a href="https://github.com/nidografico/home-island/releases/latest">Descargar</a> ·
+  <a href="#desarrollo">Desarrollo</a> ·
+  <a href="#publicar-una-versión">Publicar una versión</a>
+</p>
+
+---
+
+## Qué hace
+
+- **🏝️ Isla en la parte superior de la pantalla.** Pasa el cursor para abrirla y retíralo para cerrarla. En las Mac con notch se funde con él, y en Windows flota en la parte superior central.
+- **🎧 Música.** Muestra la canción que suena, con carátula, progreso y controles (anterior, reproducir/pausa, siguiente y adelantar o retroceder).
+  - En **macOS** controla Spotify y Música (Apple Music).
+  - En **Windows** controla cualquier app que use los controles multimedia del sistema: Spotify, Chrome, Edge, el Reproductor multimedia y otras.
+- **🔎 Búsqueda de canciones.**
+  - *Mi música*: busca en tus carpetas de música y reproduce los archivos dentro de la isla.
+  - *En línea*: busca en el catálogo de iTunes y escucha vistas previas de 30 s sin abrir otra app.
+- **📁 Carpetas y estante.**
+  - Arrastra archivos a la isla para guardarlos en el estante, y arrástralos de vuelta a cualquier app.
+  - Explora tus carpetas favoritas, abre archivos y reproduce audio desde la propia isla.
+- **⚙️ Modo config.** Al abrirla por primera vez, un asistente pide los permisos necesarios: notificaciones, control de música (Automatización en macOS) y carpetas de música. Puedes volver a abrirlo desde **Ajustes** o desde el icono de la barra de menús o de la bandeja.
+- **⬆️ Actualizaciones desde GitHub.** La app busca versiones nuevas en GitHub Releases.
+
+## Instalación
+
+Descarga el instalador desde [Releases](https://github.com/nidografico/home-island/releases/latest):
+
+| Sistema | Archivo |
+| --- | --- |
+| macOS (Apple Silicon) | `HomeIsland-x.y.z-arm64.dmg` |
+| macOS (Intel) | `HomeIsland-x.y.z-x64.dmg` |
+| Windows | `HomeIsland-Setup-x.y.z.exe` |
+
+### macOS: primer arranque
+
+Home Island no está firmada con una cuenta de Apple Developer, así que macOS la bloqueará la primera vez. Después de moverla a *Aplicaciones*, ejecuta:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Home Island.app"
+```
+
+Sin firma, las actualizaciones en macOS no se instalan solas: la app te avisa y abre la página de la versión nueva.
+
+### Windows: SmartScreen
+
+Si aparece "Windows protegió tu PC", haz clic en **Más información → Ejecutar de todas formas**. En Windows, las actualizaciones se descargan e instalan automáticamente al cerrar la app.
+
+## Permisos
+
+| Permiso | macOS | Windows |
+| --- | --- | --- |
+| Notificaciones | El sistema pregunta la primera vez (botón *Permitir* en el modo config). | Configuración → Sistema → Notificaciones |
+| Control de música | Ajustes del Sistema → Privacidad → **Automatización** | No hace falta |
+| Carpetas | Se concede al elegir cada carpeta | No hace falta |
+
+## Desarrollo
+
+Requisitos: Node.js 20 o superior.
+
+```bash
+git clone https://github.com/nidografico/home-island.git
+cd home-island
+npm install
+npm run dev
+```
+
+> Si `npm run dev` dice que falta Electron (npm 11 puede bloquear los scripts de instalación), ejecuta `node node_modules/electron/install.js`.
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Abre la app con recarga en caliente |
+| `npm run typecheck` | Revisa los tipos de TypeScript |
+| `npm run dist:mac` | Genera el `.dmg` en `release/` |
+| `npm run dist:win` | Genera el instalador `.exe` en `release/` |
+
+### Estructura
+
+```
+src/
+  main/            Proceso principal de Electron
+    index.ts       Ventana de la isla, bandeja, IPC
+    media/         Control de música: mac.ts (AppleScript) y windows.ts (SMTC vía PowerShell)
+    search.ts      Biblioteca local e iTunes
+    files.ts       Carpetas y estante
+    permissions.ts Modo config y Ajustes del Sistema
+    updater.ts     Actualizaciones desde GitHub Releases
+  preload/         API segura `window.island`
+  renderer/        Interfaz en React
+  shared/          Tipos compartidos
+```
+
+## Publicar una versión
+
+Las versiones se manejan desde GitHub. Al subir una etiqueta `v*`, GitHub Actions compila en macOS y Windows y publica los instaladores en Releases:
+
+```bash
+npm version patch        # o minor / major
+git push --follow-tags
+```
+
+La app instalada detecta la nueva versión por sí sola.
+
+## Licencia
+
+[MIT](LICENSE). Inspirada en la idea de la isla dinámica y en proyectos como [Boring Notch](https://github.com/TheBoredTeam/boring.notch); el código de Home Island es original.

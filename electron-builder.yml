@@ -1,0 +1,39 @@
+appId: io.github.nidografico.homeisland
+productName: Home Island
+copyright: Copyright © Home Island contributors
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**
+  - resources/**
+  - package.json
+publish:
+  provider: github
+  owner: nidografico
+  repo: home-island
+  releaseType: draft
+mac:
+  category: public.app-category.music
+  icon: resources/icon.png
+  identity: null
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  extendInfo:
+    LSUIElement: true
+    NSAppleEventsUsageDescription: Home Island necesita controlar Spotify y Música para mostrar y manejar la canción que suena.
+dmg:
+  artifactName: HomeIsland-${version}-${arch}.dmg
+win:
+  icon: resources/icon.png
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+nsis:
+  artifactName: HomeIsland-Setup-${version}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true

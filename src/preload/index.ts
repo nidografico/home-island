@@ -1,0 +1,67 @@
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type {
+  FileEntry, IslandRect, MediaCommand, NowPlaying, PermissionsStatus, Settings, Track, UpdateStatus
+} from '../shared/types'
+
+const on = <T>(channel: string, cb: (v: T) => void) => {
+  const fn = (_: unknown, v: T) => cb(v)
+  ipcRenderer.on(channel, fn)
+  return () => {
+    ipcRenderer.removeListener(channel, fn)
+  }
+}
+
+const api = {
+  settings: {
+    get: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
+    set: (patch: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('settings:set', patch)
+  },
+  island: {
+    setRect: (r: IslandRect) => ipcRenderer.send('island:rect', r),
+    setInteractive: (on: boolean) => ipcRenderer.send('island:interactive', on),
+    focus: () => ipcRenderer.send('island:focus'),
+    onHover: (cb: (inside: boolean) => void) => on('island:hover', cb),
+    onOpen: (cb: (view: string) => void) => on('island:open', cb)
+  },
+  media: {
+    get: (): Promise<NowPlaying> => ipcRenderer.invoke('media:get'),
+    command: (cmd: MediaCommand, arg?: number): Promise<void> => ipcRenderer.invoke('media:command', cmd, arg),
+    onUpdate: (cb: (np: NowPlaying) => void) => on('media:update', cb)
+  },
+  search: {
+    local: (q: string): Promise<Track[]> => ipcRenderer.invoke('search:local', q),
+    online: (q: string): Promise<Track[]> => ipcRenderer.invoke('search:online', q),
+    reindex: (): Promise<number> => ipcRenderer.invoke('search:reindex'),
+    mediaUrl: (path: string) => `island-media://local/?p=${encodeURIComponent(path)}`
+  },
+  files: {
+    list: (dir: string): Promise<FileEntry[]> => ipcRenderer.invoke('files:list', dir),
+    describe: (paths: string[]): Promise<FileEntry[]> => ipcRenderer.invoke('files:describe', paths),
+    open: (p: string): Promise<string> => ipcRenderer.invoke('files:open', p),
+    reveal: (p: string): Promise<void> => ipcRenderer.invoke('files:reveal', p),
+    pickFolder: (): Promise<string | null> => ipcRenderer.invoke('files:pickFolder'),
+    pathFor: (file: File) => webUtils.getPathForFile(file),
+    startDrag: (p: string) => ipcRenderer.send('files:startDrag', p)
+  },
+  permissions: {
+    status: (): Promise<PermissionsStatus> => ipcRenderer.invoke('perm:status'),
+    testNotification: (): Promise<boolean> => ipcRenderer.invoke('perm:testNotification'),
+    open: (pane: 'notifications' | 'automation' | 'files' | 'startup') => ipcRenderer.invoke('perm:open', pane),
+    requestAutomation: (): Promise<boolean> => ipcRenderer.invoke('perm:automation'),
+    complete: (): Promise<void> => ipcRenderer.invoke('perm:complete')
+  },
+  app: {
+    info: (): Promise<{ version: string; platform: NodeJS.Platform; packaged: boolean; notch: boolean; barHeight: number }> => ipcRenderer.invoke('app:info'),
+    openUrl: (url: string) => ipcRenderer.invoke('url:open', url),
+    quit: () => ipcRenderer.invoke('app:quit')
+  },
+  updates: {
+    check: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:check'),
+    status: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:status'),
+    install: () => ipcRenderer.invoke('update:install'),
+    onStatus: (cb: (s: UpdateStatus) => void) => on('update:status', cb)
+  }
+}
+
+export type IslandApi = typeof api
+contextBridge.exposeInMainWorld('island', api)

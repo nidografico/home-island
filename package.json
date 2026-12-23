@@ -1,0 +1,41 @@
+{
+  "name": "home-island",
+  "productName": "Home Island",
+  "version": "0.1.0",
+  "description": "Una isla dinámica de código abierto para Windows y macOS: música, carpetas y búsqueda de canciones sin salir de la isla.",
+  "main": "./out/main/index.js",
+  "author": "Home Island contributors",
+  "license": "MIT",
+  "homepage": "https://github.com/nidografico/home-island",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nidografico/home-island.git"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dist": "npm run build && electron-builder --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never",
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "release": "npm run build && electron-builder --publish always",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
