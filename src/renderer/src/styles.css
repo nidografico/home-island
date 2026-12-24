@@ -247,3 +247,71 @@ svg { flex: none; }
 .welcome h2 { font-size: 22px; margin-bottom: 8px; }
 .welcome p { color: var(--dim); max-width: 470px; }
 .setup-foot { display: flex; justify-content: space-between; }
+
+/* ---------------- Isla flotante (movida de lugar) ---------------- */
+.floating .island { border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.floating .island.open { border-radius: 30px; }
+body.moving, body.moving * { cursor: grabbing !important; }
+.pill, .tabs { cursor: grab; }
+.tabs button { cursor: pointer; }
+
+/* ---------------- Texto en la isla cerrada ---------------- */
+.island.closed.has-media { width: 340px; }
+.pill-text { order: 2; flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text); }
+.pill-viz { order: 3; }
+.notch .island.closed.has-media { width: 450px; }
+.notch .pill-viz { order: 2; }
+/* En el notch: carátula y visualizador a la izquierda, texto a la derecha de la cámara. */
+.notch .pill-text { order: 3; flex: none; width: 104px; margin-left: auto; }
+
+.marquee { display: block; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 10px), transparent); }
+.marquee-in { display: inline-block; padding: 0 6px; }
+.marquee-in.run { animation: marquee linear infinite alternate; }
+@keyframes marquee { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--shift)); } }
+
+/* ---------------- Letra ---------------- */
+.lyrics { display: flex; flex-direction: column; height: 100%; position: relative; }
+.lyr-head { display: flex; align-items: center; gap: 10px; padding-bottom: 6px; }
+.lyr-lines {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 4px 6px; position: relative;
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+}
+.lyr-lines::-webkit-scrollbar { width: 0; }
+.lyr-line { font-size: 19px; font-weight: 700; line-height: 1.3; margin: 0 0 10px; color: rgba(244, 244, 245, 0.32); cursor: pointer; transition: color 0.3s, transform 0.3s; transform-origin: left center; }
+.lyr-line:hover { color: rgba(244, 244, 245, 0.6); }
+.lyr-line.past { color: rgba(244, 244, 245, 0.45); }
+.lyr-line.on { color: var(--text); transform: scale(1.03); }
+.lyr-line.plain { font-size: 15px; font-weight: 500; color: var(--dim); cursor: default; margin-bottom: 4px; }
+.lyr-pad { height: 40%; }
+.lyr-credit { position: absolute; right: 4px; bottom: 0; font-size: 10px; color: rgba(244, 244, 245, 0.3); }
+.lyr-hint { display: grid; place-items: center; height: 100%; }
+
+/* ---------------- Accesos directos ---------------- */
+.shortcuts {
+  display: flex; gap: 6px; overflow-x: auto; padding: 4px; border-radius: 14px; border: 1.5px dashed transparent;
+  transition: border-color 0.2s, background 0.2s; flex: none;
+}
+.shortcuts::-webkit-scrollbar { height: 0; }
+.shortcuts.over { border-color: var(--accent); background: rgba(59, 158, 255, 0.08); }
+.shortcut {
+  position: relative; flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 7px 4px 6px; border-radius: 12px; background: var(--soft); color: var(--accent); cursor: pointer;
+  transition: background 0.15s;
+}
+.shortcut:hover { background: var(--softer); }
+.shortcut.on { background: rgba(59, 158, 255, 0.16); }
+.shortcut span { color: var(--text); font-size: 10.5px; width: 100%; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shortcut.add { color: var(--dim); background: transparent; border: 1.5px dashed var(--softer); }
+.shortcut.add span { color: var(--dim); }
+.sc-x { position: absolute; top: 3px; right: 3px; width: 15px; height: 15px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: var(--text); display: none; place-items: center; }
+.shortcut:hover .sc-x { display: grid; }
+
+/* ---------------- YouTube ---------------- */
+.thumb-wide { width: 64px; }
+.yt-key { display: flex; align-items: center; gap: 10px; }
+.yt-key input {
+  flex: 1; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px;
+  outline: none; user-select: text;
+}
+.yt-key input:focus { border-color: var(--accent); }
+.hint .link { font-size: inherit; }

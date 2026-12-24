@@ -40,6 +40,7 @@ export function usePlayer() {
     if (queue) queueRef.current = queue
     const src = srcFor(t)
     if (!src) return
+    window.island.youtube.pause()
     audio.current.src = src
     audio.current.play().catch(() => {})
     setState((s) => ({ ...s, track: t, queue: queueRef.current, position: 0 }))

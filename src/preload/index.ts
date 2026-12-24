@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
-  FileEntry, IslandRect, MediaCommand, NowPlaying, PermissionsStatus, Settings, Track, UpdateStatus
+  FileEntry, IslandRect, Lyrics, MediaCommand, NowPlaying, PermissionsStatus, Placement, Settings, Track, UpdateStatus
 } from '../shared/types'
 
 const on = <T>(channel: string, cb: (v: T) => void) => {
@@ -21,6 +21,10 @@ const api = {
     setInteractive: (on: boolean) => ipcRenderer.send('island:interactive', on),
     focus: () => ipcRenderer.send('island:focus'),
     menu: () => ipcRenderer.send('island:menu'),
+    dragStart: () => ipcRenderer.send('island:dragStart'),
+    dragEnd: () => ipcRenderer.send('island:dragEnd'),
+    placement: (): Promise<Placement> => ipcRenderer.invoke('island:placement'),
+    onPlacement: (cb: (p: Placement) => void) => on('island:placement', cb),
     onHover: (cb: (inside: boolean) => void) => on('island:hover', cb),
     onOpen: (cb: (view: string) => void) => on('island:open', cb),
     onBlur: (cb: () => void) => on('island:blur', cb)
@@ -30,9 +34,20 @@ const api = {
     command: (cmd: MediaCommand, arg?: number): Promise<void> => ipcRenderer.invoke('media:command', cmd, arg),
     onUpdate: (cb: (np: NowPlaying) => void) => on('media:update', cb)
   },
+  lyrics: {
+    get: (title: string, artist: string, duration?: number, fromVideo?: boolean): Promise<Lyrics | null> =>
+      ipcRenderer.invoke('lyrics:get', title, artist, duration, fromVideo)
+  },
+  youtube: {
+    play: (track: Track, queue: Track[]) => ipcRenderer.invoke('youtube:play', track, queue),
+    browse: (q: string) => ipcRenderer.invoke('youtube:browse', q),
+    pause: () => ipcRenderer.invoke('youtube:pause'),
+    close: () => ipcRenderer.invoke('youtube:close')
+  },
   search: {
     local: (q: string): Promise<Track[]> => ipcRenderer.invoke('search:local', q),
     online: (q: string): Promise<Track[]> => ipcRenderer.invoke('search:online', q),
+    youtube: (q: string): Promise<{ ok: boolean; items?: Track[]; error?: string }> => ipcRenderer.invoke('search:youtube', q),
     reindex: (): Promise<number> => ipcRenderer.invoke('search:reindex'),
     mediaUrl: (path: string) => `island-media://local/?p=${encodeURIComponent(path)}`
   },

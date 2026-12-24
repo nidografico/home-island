@@ -15,6 +15,8 @@ export interface Current {
   position: number
   duration: number
   app?: string
+  /** Video en un navegador (YouTube, etc.): el "artista" suele ser el canal. */
+  fromVideo?: boolean
 }
 
 /** Une el reproductor interno y el del sistema en una sola vista. */
@@ -24,7 +26,7 @@ export function useCurrent(np: NowPlaying, player: Player): Current | null {
   useEffect(() => setAnchor({ pos: np.position ?? 0, at: Date.now() }), [np.position, np.title, np.playing])
   useEffect(() => {
     if (!np.playing) return
-    const t = setInterval(() => setTick((x) => x + 1), 500)
+    const t = setInterval(() => setTick((x) => x + 1), 250)
     return () => clearInterval(t)
   }, [np.playing])
   void tick
@@ -54,7 +56,8 @@ export function useCurrent(np: NowPlaying, player: Player): Current | null {
     playing: np.playing,
     position: Math.min(pos, np.duration ?? pos),
     duration: np.duration ?? 0,
-    app: np.app
+    app: np.app,
+    fromVideo: np.source === 'system' && /safari|chrome|edge|firefox|brave|arc|opera|youtube/i.test(np.app ?? '')
   }
 }
 

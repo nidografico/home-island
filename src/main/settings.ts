@@ -9,9 +9,13 @@ const defaults = (): Settings => ({
   launchAtLogin: false,
   autoUpdate: true,
   musicFolders: [app.getPath('music')],
-  pinnedFolders: [app.getPath('downloads'), app.getPath('desktop'), app.getPath('documents')],
+  pinnedFolders: [],
   shelf: [],
-  collapseDelay: 450
+  collapseDelay: 450,
+  islandPos: null,
+  lyricsInPill: true,
+  youtubeApiKey: '',
+  shortcuts: [app.getPath('downloads'), app.getPath('desktop'), app.getPath('documents')]
 })
 
 let cache: Settings | null = null
@@ -21,7 +25,9 @@ const listeners = new Set<(s: Settings) => void>()
 export function getSettings(): Settings {
   if (cache) return cache
   try {
-    cache = { ...defaults(), ...JSON.parse(readFileSync(file(), 'utf8')) }
+    const saved = JSON.parse(readFileSync(file(), 'utf8'))
+    cache = { ...defaults(), ...saved }
+    if (!saved.shortcuts && Array.isArray(saved.pinnedFolders)) cache!.shortcuts = saved.pinnedFolders
   } catch {
     cache = defaults()
   }

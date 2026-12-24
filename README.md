@@ -23,10 +23,14 @@
 - **🎧 Música.** Muestra la canción que suena, con carátula, progreso y controles (anterior, reproducir/pausa, siguiente y adelantar o retroceder).
   - En **macOS** controla Spotify y Música (Apple Music), y también YouTube y otros sitios en Safari, Chrome, Edge o Firefox, además de cualquier app que aparezca en "Reproduciendo ahora".
   - En **Windows** controla cualquier app que use los controles multimedia del sistema: Spotify, Chrome, Edge, el Reproductor multimedia y otras.
+- **🎤 Letra.** La pestaña *Letra* muestra la letra sincronizada (de [LRCLIB](https://lrclib.net)), que avanza con la canción; con un clic en una línea saltas a ese momento. La isla cerrada muestra la línea que se está cantando o el título.
+- **↔️ Mueve la isla.** Arrástrala desde la pastilla o desde un espacio vacío de la barra de pestañas. Si la sueltas cerca del centro superior vuelve a encajar en el notch; también puedes usar *Centrar isla* en el menú del clic derecho.
 - **🔎 Búsqueda de canciones.**
   - *Mi música*: busca en tus carpetas de música y reproduce los archivos dentro de la isla.
   - *En línea*: busca en el catálogo de iTunes y escucha vistas previas de 30 s sin abrir otra app.
-- **📁 Carpetas y estante.**
+  - *YouTube*: los videos suenan en el reproductor de Home Island (una ventanita siempre visible), sin abrir el navegador. Con una [clave de la API de YouTube](https://developers.google.com/youtube/v3/getting-started) en Ajustes, los resultados aparecen dentro de la isla (~100 búsquedas al día gratis); sin clave, YouTube se abre dentro de Home Island para que elijas el video.
+- **📁 Carpetas, accesos directos y estante.**
+  - Suelta carpetas en la barra de accesos directos para tenerlas a un clic; se exploran dentro de la isla.
   - Arrastra archivos a la isla para guardarlos en el estante, y arrástralos de vuelta a cualquier app.
   - Explora tus carpetas favoritas, abre archivos y reproduce audio desde la propia isla.
 - **⚙️ Modo config.** Al abrirla por primera vez, un asistente pide los permisos necesarios: notificaciones, control de música (Automatización en macOS) y carpetas de música. Puedes volver a abrirlo desde **Ajustes**, con clic derecho sobre la isla o desde el icono de la barra de menús o de la bandeja.

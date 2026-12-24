@@ -25,6 +25,31 @@ export interface Settings {
   shelf: string[]
   /** Milisegundos antes de cerrar la isla al sacar el cursor. */
   collapseDelay: number
+  /** Posición de la ventana de la isla; null = centrada arriba (en el notch). */
+  islandPos: { x: number; y: number } | null
+  /** Mostrar la línea de la letra que suena en la isla cerrada. */
+  lyricsInPill: boolean
+  /** Carpetas fijadas como accesos directos en la isla. */
+  shortcuts: string[]
+  /** Clave de la API de datos de YouTube (opcional, se guarda solo en este equipo). */
+  youtubeApiKey: string
+}
+
+export interface Placement {
+  /** Pegada al borde superior de la pantalla. */
+  atTop: boolean
+  /** Centrada arriba de la pantalla principal (sobre el notch si lo hay). */
+  centered: boolean
+  notch: boolean
+  barHeight: number
+}
+
+export interface Lyrics {
+  synced: Array<{ t: number; text: string }> | null
+  plain: string | null
+  instrumental: boolean
+  track: string
+  artist: string
 }
 
 export interface FileEntry {
@@ -37,7 +62,7 @@ export interface FileEntry {
 
 export interface Track {
   id: string
-  kind: 'local' | 'online'
+  kind: 'local' | 'online' | 'youtube'
   title: string
   artist: string
   album: string

@@ -67,9 +67,29 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
       </section>
 
       <section>
+        <div className="sec-head">
+          <h4>YouTube</h4>
+          <button className="link" onClick={() => window.island.app.openUrl('https://developers.google.com/youtube/v3/getting-started')}>
+            Cómo obtener una clave
+          </button>
+        </div>
+        <div className="yt-key">
+          <input
+            type="password"
+            placeholder="Clave de API de YouTube (opcional)"
+            defaultValue={settings.youtubeApiKey}
+            onBlur={(e) => update({ youtubeApiKey: e.target.value.trim() })}
+            spellCheck={false}
+          />
+          <span className="row-dim">{settings.youtubeApiKey ? 'Resultados dentro de la isla' : 'Sin clave: YouTube se abre dentro de Home Island'}</span>
+        </div>
+      </section>
+
+      <section>
         <h4>General</h4>
         <div className="prefs">
           <Toggle label="Abrir al iniciar sesión" value={settings.launchAtLogin} onChange={(v) => update({ launchAtLogin: v })} />
+          <Toggle label="Mostrar la letra en la isla cerrada" value={settings.lyricsInPill} onChange={(v) => update({ lyricsInPill: v })} />
           <Toggle label="Notificar cambios de canción" value={settings.notifyOnTrackChange} onChange={(v) => update({ notifyOnTrackChange: v })} />
           <Toggle label="Actualizar automáticamente desde GitHub" value={settings.autoUpdate} onChange={(v) => update({ autoUpdate: v })} />
           <label className="toggle">

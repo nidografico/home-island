@@ -29,10 +29,11 @@ interface Props {
 
 export function FoldersView({ settings, update, player, dragging }: Props) {
   const [shelf, setShelf] = useState<FileEntry[]>([])
-  const [dir, setDir] = useState<string>(settings.pinnedFolders[0] ?? '')
+  const [dir, setDir] = useState<string>(settings.shortcuts[0] ?? '')
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [error, setError] = useState('')
   const [over, setOver] = useState(false)
+  const [overShortcuts, setOverShortcuts] = useState(false)
 
   useEffect(() => {
     window.island.files.describe(settings.shelf).then(setShelf)
@@ -57,9 +58,25 @@ export function FoldersView({ settings, update, player, dragging }: Props) {
     if (paths.length) update({ shelf: Array.from(new Set([...settings.shelf, ...paths])) })
   }
 
+  // Soltar carpetas en la barra las fija como accesos directos (los archivos van al estante).
+  const onDropShortcut = async (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setOverShortcuts(false)
+    const paths = Array.from(e.dataTransfer.files).map((f) => window.island.files.pathFor(f)).filter(Boolean)
+    const items = await window.island.files.describe(paths)
+    const dirs = items.filter((i) => i.isDir).map((i) => i.path)
+    const files = items.filter((i) => !i.isDir).map((i) => i.path)
+    const patch: Partial<Settings> = {}
+    if (dirs.length) patch.shortcuts = Array.from(new Set([...settings.shortcuts, ...dirs]))
+    if (files.length) patch.shelf = Array.from(new Set([...settings.shelf, ...files]))
+    if (dirs.length || files.length) update(patch)
+    if (dirs[0]) setDir(dirs[0])
+  }
+
   const addFolder = async () => {
     const p = await window.island.files.pickFolder()
-    if (p && !settings.pinnedFolders.includes(p)) update({ pinnedFolders: [...settings.pinnedFolders, p] })
+    if (p && !settings.shortcuts.includes(p)) update({ shortcuts: [...settings.shortcuts, p] })
     if (p) setDir(p)
   }
 
@@ -70,7 +87,7 @@ export function FoldersView({ settings, update, player, dragging }: Props) {
   }
 
   const parent = dir.replace(/[\\/][^\\/]+[\\/]?$/, '') || dir
-  const pinned = settings.pinnedFolders.includes(dir)
+  const pinned = settings.shortcuts.includes(dir)
 
   return (
     <div className="folders">
@@ -112,13 +129,43 @@ export function FoldersView({ settings, update, player, dragging }: Props) {
       </div>
 
       <div className="browser">
-        <div className="chips">
-          {settings.pinnedFolders.map((p) => (
-            <button key={p} className={cx('chip', 'chip-btn', p === dir && 'on')} onClick={() => setDir(p)} title={p}>
-              <Folder width={12} height={12} /> {baseName(p)}
-            </button>
+        <div
+          className={cx('shortcuts', overShortcuts && 'over')}
+          onDragOver={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            setOverShortcuts(true)
+          }}
+          onDragLeave={() => setOverShortcuts(false)}
+          onDrop={onDropShortcut}
+        >
+          {settings.shortcuts.map((p) => (
+            <div
+              key={p}
+              role="button"
+              className={cx('shortcut', p === dir && 'on')}
+              onClick={() => setDir(p)}
+              onDoubleClick={() => window.island.files.open(p)}
+              title={`${p}\nClic: ver aquí · Doble clic: abrir`}
+            >
+              <Folder width={20} height={20} />
+              <span>{baseName(p)}</span>
+              <button
+                className="sc-x"
+                title="Quitar acceso directo"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  update({ shortcuts: settings.shortcuts.filter((x) => x !== p) })
+                }}
+              >
+                <Close width={9} height={9} />
+              </button>
+            </div>
           ))}
-          <button className="chip chip-btn" onClick={addFolder} title="Agregar carpeta"><Plus width={12} height={12} /></button>
+          <button className="shortcut add" onClick={addFolder} title="Agregar acceso directo">
+            <Plus width={18} height={18} />
+            <span>{settings.shortcuts.length ? 'Agregar' : 'Suelta carpetas aquí'}</span>
+          </button>
         </div>
         <div className="pane-head">
           <button className="icon-btn sm" onClick={() => setDir(parent)} title="Subir"><Up width={14} height={14} /></button>
@@ -126,9 +173,9 @@ export function FoldersView({ settings, update, player, dragging }: Props) {
           {dir && (
             <button
               className={cx('icon-btn sm', pinned && 'on')}
-              title={pinned ? 'Quitar de favoritas' : 'Fijar carpeta'}
+              title={pinned ? 'Quitar de accesos directos' : 'Fijar como acceso directo'}
               onClick={() =>
-                update({ pinnedFolders: pinned ? settings.pinnedFolders.filter((p) => p !== dir) : [...settings.pinnedFolders, dir] })
+                update({ shortcuts: pinned ? settings.shortcuts.filter((p) => p !== dir) : [...settings.shortcuts, dir] })
               }
             >
               <Pin width={13} height={13} />

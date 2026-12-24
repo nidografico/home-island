@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { NowPlaying, Settings } from '../../shared/types'
+import type { NowPlaying, Placement, Settings } from '../../shared/types'
 import { usePlayer } from './player'
 import { cx } from './util'
 import { MusicView, useCurrent } from './components/MusicView'
@@ -8,12 +8,16 @@ import { FoldersView } from './components/FoldersView'
 import { SettingsView } from './components/SettingsView'
 import { SetupWizard } from './components/SetupWizard'
 import { Visualizer } from './components/Visualizer'
-import { Folder, Gear, Island, Music, Pin, Search } from './components/Icons'
+import { Marquee } from './components/Marquee'
+import { LyricsView } from './components/LyricsView'
+import { useLyrics } from './lyrics'
+import { Folder, Gear, Island, Lyrics as LyricsIcon, Music, Pin, Search } from './components/Icons'
 
-type Tab = 'music' | 'search' | 'folders' | 'settings'
+type Tab = 'music' | 'lyrics' | 'search' | 'folders' | 'settings'
 
 const TABS: Array<{ id: Tab; label: string; icon: ReactNode }> = [
   { id: 'music', label: 'Música', icon: <Music width={15} height={15} /> },
+  { id: 'lyrics', label: 'Letra', icon: <LyricsIcon width={15} height={15} /> },
   { id: 'search', label: 'Buscar', icon: <Search width={15} height={15} /> },
   { id: 'folders', label: 'Carpetas', icon: <Folder width={15} height={15} /> },
   { id: 'settings', label: 'Ajustes', icon: <Gear width={15} height={15} /> }
@@ -32,11 +36,14 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('music')
   const [dragging, setDragging] = useState(false)
   const [clock, setClock] = useState(() => new Date())
-  const [notch, setNotch] = useState<{ notch: boolean; barHeight: number }>({ notch: false, barHeight: 32 })
+  const [place, setPlace] = useState<Placement>({ atTop: true, centered: true, notch: false, barHeight: 32 })
+  const dragRef = useRef<{ x: number; y: number; started: boolean } | null>(null)
+  const suppressClick = useRef(false)
   const islandRef = useRef<HTMLDivElement>(null)
   const closeTimer = useRef<number | undefined>(undefined)
   const player = usePlayer()
   const cur = useCurrent(np, player)
+  const lyr = useLyrics(cur)
 
   const setupMode = !!settings?.firstRun
   const keepOpen = pinned || setupMode || dragging || engaged
@@ -45,11 +52,12 @@ export default function App() {
     const api = window.island
     api.settings.get().then(setSettings)
     api.media.get().then(setNp)
-    api.app.info().then((i) => setNotch({ notch: i.notch, barHeight: i.barHeight }))
+    api.island.placement().then(setPlace)
     const offs = [
       api.media.onUpdate(setNp),
       api.island.onHover(setHover),
       api.island.onBlur(() => setEngaged(false)),
+      api.island.onPlacement(setPlace),
       api.island.onOpen((view) => {
         if (view === 'setup') api.settings.get().then(setSettings)
         setTab(view === 'setup' ? 'settings' : (view as Tab))
@@ -132,6 +140,41 @@ export default function App() {
     }
   }, [setupMode])
 
+  // Mover la isla: mantener pulsado sobre la pastilla o la barra de pestañas y arrastrar.
+  useEffect(() => {
+    const move = (e: MouseEvent) => {
+      const d = dragRef.current
+      if (!d || d.started) return
+      if (Math.abs(e.screenX - d.x) + Math.abs(e.screenY - d.y) > 5) {
+        d.started = true
+        document.body.classList.add('moving')
+        window.island.island.dragStart()
+      }
+    }
+    const up = () => {
+      const d = dragRef.current
+      dragRef.current = null
+      if (d?.started) {
+        suppressClick.current = true
+        setTimeout(() => (suppressClick.current = false), 50)
+        document.body.classList.remove('moving')
+        window.island.island.dragEnd()
+      }
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+    return () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+    }
+  }, [])
+
+  const beginDrag = (e: React.MouseEvent) => {
+    if (e.button !== 0) return
+    if ((e.target as HTMLElement).closest('button, input, select, a, [draggable="true"], .bar')) return
+    dragRef.current = { x: e.screenX, y: e.screenY, started: false }
+  }
+
   const update = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => (s ? { ...s, ...patch } : s))
     window.island.settings.set(patch).then(setSettings)
@@ -149,9 +192,14 @@ export default function App() {
 
   const time = clock.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   const big = expanded
+  const line = settings.lyricsInPill && lyr.active >= 0 ? lyr.lyrics?.synced?.[lyr.active]?.text : ''
+  const pillText = cur ? line || [cur.title, cur.artist].filter(Boolean).join(' · ') : ''
 
   return (
-    <div className={cx('stage', notch.notch && 'notch')} style={{ ['--bar' as string]: `${notch.barHeight}px` }}>
+    <div
+      className={cx('stage', place.notch && place.centered && 'notch', !place.atTop && 'floating')}
+      style={{ ['--bar' as string]: `${place.barHeight}px` }}
+    >
       <div
         ref={islandRef}
         className={cx('island', big ? 'open' : 'closed', cur && !big && 'has-media', setupMode && 'setup-mode')}
@@ -166,14 +214,19 @@ export default function App() {
         }}
       >
         {!big && (
-          <div className="pill" onClick={() => setExpanded(true)}>
+          <div
+            className="pill"
+            onMouseDown={beginDrag}
+            onClick={() => !suppressClick.current && setExpanded(true)}
+            title="Arrastra para mover la isla · Clic derecho: menú"
+          >
             {cur ? (
               <>
                 <div className="pill-art" style={cur.artwork ? { backgroundImage: `url("${cur.artwork}")` } : undefined}>
                   {!cur.artwork && <Music width={12} height={12} />}
                 </div>
-                <span className="pill-spacer" />
-                <Visualizer playing={cur.playing} />
+                <Visualizer playing={cur.playing} className="pill-viz" />
+                <Marquee className="pill-text" text={pillText} />
               </>
             ) : (
               <>
@@ -191,7 +244,7 @@ export default function App() {
               <SetupWizard settings={settings} update={update} addMusicFolder={addMusicFolder} onDone={() => setPinned(false)} />
             ) : (
               <>
-                <header className="tabs">
+                <header className="tabs" onMouseDown={beginDrag} title="Arrastra un espacio vacío para mover la isla">
                   {TABS.map((t) => (
                     <button key={t.id} className={cx('tab', tab === t.id && 'on')} onClick={() => setTab(t.id)}>
                       {t.icon}
@@ -215,7 +268,8 @@ export default function App() {
                 </header>
                 <div className="view">
                   {tab === 'music' && <MusicView cur={cur} player={player} onSearch={() => setTab('search')} />}
-                  {tab === 'search' && <SearchView player={player} active={tab === 'search'} />}
+                  {tab === 'lyrics' && <LyricsView cur={cur} player={player} state={lyr} />}
+                  {tab === 'search' && <SearchView player={player} active={tab === 'search'} hasYtKey={!!settings.youtubeApiKey} onOpenSettings={() => setTab('settings')} />}
                   {tab === 'folders' && <FoldersView settings={settings} update={update} player={player} dragging={dragging} />}
                   {tab === 'settings' && (
                     <SettingsView settings={settings} update={update} addMusicFolder={addMusicFolder} onSetup={() => update({ firstRun: true })} />

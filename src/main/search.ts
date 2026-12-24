@@ -87,3 +87,31 @@ export async function searchOnline(query: string, limit = 25): Promise<Track[]> 
     duration: r.trackTimeMillis ? r.trackTimeMillis / 1000 : undefined
   }))
 }
+
+const decode = (s: string) =>
+  s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+
+/**
+ * Búsqueda con la API oficial de datos de YouTube (v3). Cada búsqueda gasta
+ * 100 unidades de la cuota diaria gratuita (10.000), es decir ~100 búsquedas al día.
+ */
+export async function searchYouTube(query: string, key: string): Promise<Track[]> {
+  if (!query.trim()) return []
+  if (!key) throw new Error('NO_KEY')
+  const q = new URLSearchParams({ part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: '20', q: query, key })
+  const res = await fetch(`https://www.googleapis.com/youtube/v3/search?${q}`)
+  const data = (await res.json()) as any
+  if (!res.ok) {
+    const reason = data?.error?.errors?.[0]?.reason ?? ''
+    throw new Error(reason === 'quotaExceeded' ? 'QUOTA' : /key/i.test(reason + (data?.error?.message ?? '')) ? 'BAD_KEY' : 'ERROR')
+  }
+  return (data.items ?? []).map((it: any) => ({
+    id: 'yt:' + it.id.videoId,
+    kind: 'youtube' as const,
+    title: decode(it.snippet.title),
+    artist: decode(it.snippet.channelTitle),
+    album: '',
+    artwork: it.snippet.thumbnails?.high?.url ?? it.snippet.thumbnails?.default?.url,
+    externalUrl: `https://www.youtube.com/watch?v=${it.id.videoId}`
+  }))
+}

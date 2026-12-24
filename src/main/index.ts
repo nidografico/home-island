@@ -6,11 +6,14 @@ import { pathToFileURL } from 'url'
 import { getSettings, onSettingsChange, setSettings } from './settings'
 import { createProvider, MediaPoller } from './media'
 import { MacMediaProvider } from './media/mac'
-import { AUDIO_EXT, buildIndex, searchLocal, searchOnline } from './search'
+import { AUDIO_EXT, buildIndex, searchLocal, searchOnline, searchYouTube } from './search'
 import { describe, listDir } from './files'
 import { completeSetup, getPermissions, openSystemSettings, SettingsPane, testNotification } from './permissions'
 import { checkForUpdates, getUpdateStatus, initUpdater, installUpdate } from './updater'
-import type { IslandRect, MediaCommand, Settings } from '../shared/types'
+import type { IslandRect, MediaCommand, Placement, Settings } from '../shared/types'
+import { getLyrics } from './lyrics'
+import { YouTubePlayer } from './youtube'
+import type { Track } from '../shared/types'
 
 const WIN_W = 760
 const WIN_H = 440
@@ -31,11 +34,81 @@ if (!app.requestSingleInstanceLock()) app.quit()
 
 const resource = (name: string) => join(app.getAppPath(), 'resources', name)
 
+/** Mantiene la ventana dentro de la pantalla para que la isla quepa abierta. */
+function clamp(x: number, y: number): { x: number; y: number; display: Electron.Display } {
+  const display = screen.getDisplayNearestPoint({ x: Math.round(x + WIN_W / 2), y: Math.round(y + 20) })
+  const b = display.bounds
+  return {
+    x: Math.round(Math.min(Math.max(x, b.x - 30), b.x + b.width - WIN_W + 30)),
+    y: Math.round(Math.min(Math.max(y, b.y), b.y + b.height - WIN_H)),
+    display
+  }
+}
+
+function centerTop(): { x: number; y: number } {
+  const b = screen.getPrimaryDisplay().bounds
+  return { x: Math.round(b.x + (b.width - WIN_W) / 2), y: b.y }
+}
+
+function placement(): Placement {
+  const n = notchInfo()
+  if (!win) return { atTop: true, centered: true, ...n }
+  const [x, y] = win.getPosition()
+  const c = centerTop()
+  const display = screen.getDisplayNearestPoint({ x: x + WIN_W / 2, y: y + 20 })
+  return { atTop: y <= display.bounds.y, centered: x === c.x && y === c.y, ...n }
+}
+
+function sendPlacement(): void {
+  win?.webContents.send('island:placement', placement())
+}
+
 function position(): void {
   if (!win) return
-  const display = screen.getPrimaryDisplay()
-  const { x, y, width } = display.bounds
-  win.setBounds({ x: Math.round(x + (width - WIN_W) / 2), y, width: WIN_W, height: WIN_H })
+  const saved = getSettings().islandPos
+  const p = saved ? clamp(saved.x, saved.y) : centerTop()
+  win.setBounds({ x: p.x, y: p.y, width: WIN_W, height: WIN_H })
+  sendPlacement()
+}
+
+// ---------- Mover la isla arrastrándola ----------
+let drag: { timer: NodeJS.Timeout; startCursor: Electron.Point; startWin: number[] } | null = null
+
+function dragStart(): void {
+  if (!win || drag) return
+  forceInteractive = true
+  const startCursor = screen.getCursorScreenPoint()
+  const startWin = win.getPosition()
+  const timer = setInterval(() => {
+    if (!win) return
+    const p = screen.getCursorScreenPoint()
+    const next = clamp(startWin[0] + p.x - startCursor.x, startWin[1] + p.y - startCursor.y)
+    win.setPosition(next.x, next.y)
+  }, 12)
+  drag = { timer, startCursor, startWin }
+}
+
+function dragEnd(): void {
+  if (!win || !drag) return
+  clearInterval(drag.timer)
+  drag = null
+  forceInteractive = false
+  const [x, y] = win.getPosition()
+  const c = centerTop()
+  const display = screen.getDisplayNearestPoint({ x: x + WIN_W / 2, y: y + 20 })
+  const nearTop = y - display.bounds.y < 28
+  // Imán: cerca del centro superior vuelve al notch; cerca del borde superior se pega arriba.
+  if (nearTop && Math.abs(x - c.x) < 70 && display.id === screen.getPrimaryDisplay().id) {
+    setSettings({ islandPos: null })
+  } else {
+    setSettings({ islandPos: { x, y: nearTop ? display.bounds.y : y } })
+  }
+  position()
+}
+
+function recenter(): void {
+  setSettings({ islandPos: null })
+  position()
 }
 
 /** En Mac con notch la barra de menús mide ~37 px en lugar de ~24. */
@@ -59,6 +132,8 @@ function createWindow(): void {
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
+    // macOS empuja las ventanas debajo de la barra de menús; esto permite subirla al notch.
+    enableLargerThanScreen: true,
     show: false,
     backgroundColor: '#00000000',
     title: 'Home Island',
@@ -120,6 +195,8 @@ function buildMenu(): Menu {
     { label: 'Modo config (permisos)', click: () => { setSettings({ firstRun: true }); win?.webContents.send('island:open', 'setup') } },
     { label: 'Buscar actualizaciones', click: () => checkForUpdates() },
     { type: 'separator' },
+    { label: 'Centrar isla', enabled: !!getSettings().islandPos, click: () => recenter() },
+    { type: 'separator' },
     { label: `Home Island ${app.getVersion()}`, enabled: false },
     { label: 'Reiniciar', click: () => { app.relaunch(); app.quit() } },
     { label: 'Salir de Home Island', accelerator: isMac ? 'Cmd+Q' : undefined, click: () => app.quit() }
@@ -160,8 +237,15 @@ app.whenReady().then(() => {
   applyLoginItem(getSettings())
   onSettingsChange(applyLoginItem)
 
-  const provider = createProvider()
-  const mac = provider instanceof MacMediaProvider ? provider : null
+  const system = createProvider()
+  const mac = system instanceof MacMediaProvider ? system : null
+  const youtube = new YouTubePlayer(resource('icon.png'))
+  // El reproductor de YouTube de la isla tiene prioridad sobre lo que suene en el sistema.
+  const provider = {
+    get: async () => (await youtube.get()) ?? system.get(),
+    command: async (cmd: MediaCommand, arg?: number) => ((await youtube.get()) ? youtube.command(cmd, arg) : system.command(cmd, arg)),
+    dispose: () => system.dispose()
+  }
   const poller = new MediaPoller(provider, (np, changed) => {
     win?.webContents.send('media:update', np)
     if (changed && np.playing && getSettings().notifyOnTrackChange && Notification.isSupported()) {
@@ -170,6 +254,7 @@ app.whenReady().then(() => {
   })
   poller.start()
 
+  win!.webContents.on('did-finish-load', sendPlacement)
   screen.on('display-metrics-changed', position)
   screen.on('display-added', position)
   screen.on('display-removed', position)
@@ -187,6 +272,12 @@ app.whenReady().then(() => {
     if (on) win?.focus()
   })
   ipcMain.on('island:focus', () => win?.focus())
+  ipcMain.on('island:dragStart', () => dragStart())
+  ipcMain.on('island:dragEnd', () => dragEnd())
+  ipcMain.handle('island:placement', () => placement())
+  ipcMain.handle('lyrics:get', (_e, title: string, artist: string, duration?: number, fromVideo?: boolean) =>
+    getLyrics(title, artist, duration, fromVideo)
+  )
   ipcMain.on('island:menu', () => {
     if (!win) return
     dialogOpen = true
@@ -198,6 +289,20 @@ app.whenReady().then(() => {
 
   ipcMain.handle('search:local', (_e, q: string) => searchLocal(q, getSettings().musicFolders))
   ipcMain.handle('search:online', (_e, q: string) => searchOnline(q))
+  ipcMain.handle('search:youtube', async (_e, q: string) => {
+    try {
+      return { ok: true, items: await searchYouTube(q, getSettings().youtubeApiKey) }
+    } catch (e) {
+      return { ok: false, error: (e as Error).message }
+    }
+  })
+  ipcMain.handle('youtube:play', (_e, track: Track, queue: Track[]) => {
+    youtube.play(track, queue)
+    setTimeout(() => poller.tick(), 1500)
+  })
+  ipcMain.handle('youtube:browse', (_e, q: string) => youtube.browse(q))
+  ipcMain.handle('youtube:pause', () => youtube.pause())
+  ipcMain.handle('youtube:close', () => youtube.close())
   ipcMain.handle('search:reindex', () => buildIndex(getSettings().musicFolders, true))
 
   ipcMain.handle('files:list', (_e, dir: string) => listDir(dir))
