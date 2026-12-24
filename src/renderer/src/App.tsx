@@ -110,6 +110,12 @@ export default function App() {
     }
   }, [])
 
+  // Aplica el volumen guardado al reproductor interno (al cargar y al cambiarlo).
+  useEffect(() => {
+    if (settings) player.setVolume(settings.volume)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings?.volume])
+
   // Si estás en Letra y la canción no tiene letra, vuelve a Música.
   useEffect(() => {
     if (tab === 'lyrics' && !showLyrics) setTab('music')
@@ -441,6 +447,8 @@ export default function App() {
                   {tab === 'music' && <MusicView
                       cur={cur}
                       player={player}
+                      volume={settings.volume}
+                      onVolume={(v) => update({ volume: v })}
                       onSearch={(q) => {
                         setSearchQuery(q)
                         setTab('search')

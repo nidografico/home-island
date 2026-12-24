@@ -19,6 +19,7 @@ const defaults = (): Settings => ({
   blockAds: true,
   weatherCity: '',
   volumeHud: true,
+  volume: 1,
   bluetoothAlerts: false,
   islandSize: 'normal',
   calendarUrl: '',

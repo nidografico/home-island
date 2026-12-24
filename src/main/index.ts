@@ -297,7 +297,7 @@ app.whenReady().then(() => {
 
   const system = createProvider()
   const mac = system instanceof MacMediaProvider ? system : null
-  const youtube = new YouTubeMusicView(() => win)
+  const youtube = new YouTubeMusicView(() => win, () => getSettings().volume)
   youtube.setBlockAds(getSettings().blockAds)
   onSettingsChange((st) => youtube.setBlockAds(st.blockAds))
 

@@ -97,11 +97,8 @@ function QuickSearch({ onSearch }: { onSearch: (q: string) => void }) {
   )
 }
 
-export function MusicView({ cur, player, onSearch, onShowVideo }: { cur: Current | null; player: Player; onSearch: (q: string) => void; onShowVideo: () => void }) {
-  const [vol, setVol] = useState(1)
+export function MusicView({ cur, player, onSearch, onShowVideo, volume, onVolume }: { cur: Current | null; player: Player; onSearch: (q: string) => void; onShowVideo: () => void; volume: number; onVolume: (v: number) => void }) {
   const [ytRepeat, setYtRepeat] = useState(false)
-  // Al cambiar de canción, el control de volumen vuelve a su valor conocido.
-  useEffect(() => setVol(cur?.internal ? player.state.volume : 1), [cur?.title, cur?.internal, player.state.volume])
   if (!cur) {
     return (
       <div className="empty">
@@ -177,8 +174,8 @@ export function MusicView({ cur, player, onSearch, onShowVideo }: { cur: Current
               <label className="vol" title="Volumen">
                 <Volume width={18} height={18} />
                 <input
-                  type="range" min={0} max={1} step={0.05} value={vol}
-                  onChange={(e) => { const v = Number(e.target.value); setVol(v); c.setVolume(v) }}
+                  type="range" min={0} max={1} step={0.05} value={volume}
+                  onChange={(e) => { const v = Number(e.target.value); c.setVolume(v); onVolume(v) }}
                 />
               </label>
             )}

@@ -79,7 +79,9 @@ export class YouTubeMusicView {
 
   private blockAds = true
 
-  constructor(private host: () => BrowserWindow | null) {}
+  private volumeSeeded = false
+
+  constructor(private host: () => BrowserWindow | null, private getVolume: () => number = () => 1) {}
 
   private adFilterOn = false
 
@@ -179,6 +181,11 @@ export class YouTubeMusicView {
       wc.executeJavaScript(KEEP_PLAYING).catch(() => {})
       if (this.blockAds) wc.executeJavaScript(AD_SKIP).catch(() => {})
       if (wc.getURL().startsWith(HOME)) wc.insertCSS(SIMPLE_CSS).catch(() => {})
+      // La primera vez se fija el volumen guardado; después manda el que YouTube Music recuerda.
+      if (!this.volumeSeeded) {
+        this.volumeSeeded = true
+        this.setVolume(this.getVolume())
+      }
     })
     wc.setWindowOpenHandler(({ url }) => {
       if (/^https:\/\/([a-z0-9-]+\.)*(youtube\.com|google\.com)\//.test(url)) wc.loadURL(url)
@@ -304,10 +311,18 @@ export class YouTubeMusicView {
     this.view?.webContents.loadURL(HOME).catch(() => {})
   }
 
-  /** Volumen del reproductor de YouTube Music (0..1). */
+  /** Volumen del reproductor de YouTube Music (0..1). Se guarda en el propio
+   *  almacenamiento de YouTube Music (yt-player-volume) para que no lo reinicie. */
   setVolume(level: number): void {
     const v = Math.max(0, Math.min(1, level))
-    this.js(`(() => { const el = document.querySelector('video'); if (el) { el.volume = ${v}; el.muted = ${v === 0} } })()`)
+    const pct = Math.round(v * 100)
+    this.js(`(() => {
+      try {
+        const now = Date.now()
+        localStorage.setItem('yt-player-volume', JSON.stringify({ data: JSON.stringify({ volume: ${pct}, muted: ${v === 0} }), creation: now, expiration: now + 2592000000 }))
+      } catch (e) {}
+      const el = document.querySelector('video'); if (el) { el.volume = ${v}; el.muted = ${v === 0} }
+    })()`)
   }
 
   /** Alterna el modo repetir de YouTube Music (pulsa su propio botón). */

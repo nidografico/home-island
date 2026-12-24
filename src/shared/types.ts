@@ -37,6 +37,8 @@ export interface Settings {
   blockAds: boolean
   weatherCity: string
   volumeHud: boolean
+  /** Volumen del reproductor de la isla (0..1); se guarda entre sesiones. */
+  volume: number
   /** Aviso en la isla al conectar o desconectar un dispositivo Bluetooth. */
   bluetoothAlerts: boolean
   /** Tamaño de la isla abierta. */
