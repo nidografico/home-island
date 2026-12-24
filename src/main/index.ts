@@ -340,7 +340,10 @@ app.whenReady().then(() => {
   ipcMain.handle('settings:get', () => getSettings())
   ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => setSettings(patch))
 
-  ipcMain.on('island:rect', (_e, r: IslandRect) => { islandRect = r })
+  ipcMain.on('island:rect', (_e, r: IslandRect) => {
+    if (Math.abs(r.height - islandRect.height) > 20 || Math.abs(r.width - islandRect.width) > 20) diag('rect', r)
+    islandRect = r
+  })
   ipcMain.on('diag', (_e, event: string, data?: unknown) => diag(event, data))
   diag('start', { version: app.getVersion(), bounds: win?.getBounds(), display: screen.getPrimaryDisplay().bounds })
   ipcMain.on('island:interactive', (_e, on: boolean) => {

@@ -114,7 +114,9 @@ export default function App() {
     return () => window.clearTimeout(t)
   }, [notif, hover, dismiss])
 
-  // Informa al proceso principal qué zona de la ventana es la isla (para los clics).
+  // Informa al proceso principal qué zona de la ventana es la isla (para el cursor y los clics).
+  // Importante: la isla aparece después de cargar los ajustes, así que esto depende de ellos.
+  const ready = !!settings
   useLayoutEffect(() => {
     const el = islandRef.current
     if (!el) return
@@ -125,8 +127,13 @@ export default function App() {
     report()
     const ro = new ResizeObserver(report)
     ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
+    // Respaldo: durante las animaciones de abrir/cerrar se vuelve a informar.
+    const t = window.setInterval(report, 250)
+    return () => {
+      ro.disconnect()
+      window.clearInterval(t)
+    }
+  }, [ready])
 
   // Arrastrar archivos sobre la isla abre el estante.
   useEffect(() => {

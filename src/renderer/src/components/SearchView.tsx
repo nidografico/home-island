@@ -94,7 +94,20 @@ export function SearchView({ player, service, onConfigure, initialQuery }: { pla
         spellCheck={false}
       />
       {service === 'ytmusic' && (
-        <button className="btn sm ghost" title="Iniciar sesión con Google (opcional)" onClick={() => window.island.youtube.signIn()}>Cuenta</button>
+        <button className="btn sm ghost" title="Iniciar sesión en YouTube Music con tu cuenta de Google" onClick={() => window.island.youtube.signIn()}>Cuenta</button>
+      )}
+      {service === 'spotify' && (
+        <button
+          className="btn sm ghost"
+          title="Iniciar sesión en Spotify en tu navegador"
+          onClick={async () => {
+            const r = await window.island.spotify.connect()
+            if (r.ok) setSpotifyReady(true)
+            else if (r.error === 'NO_CLIENT_ID') onConfigure()
+          }}
+        >
+          Cuenta
+        </button>
       )}
     </div>
   )
@@ -113,8 +126,7 @@ export function SearchView({ player, service, onConfigure, initialQuery }: { pla
       <div className="search">
         {bar}
         <div className="hint">
-          Spotify todavía no está conectado.{' '}
-          <button className="link" onClick={onConfigure}>Conectar en Ajustes</button>
+          Spotify todavía no está conectado. Pulsa <b>Cuenta</b> para iniciar sesión en tu navegador.
         </div>
       </div>
     )
