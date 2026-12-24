@@ -19,7 +19,7 @@
 
 ## Qué hace
 
-- **🏝️ Isla en la parte superior de la pantalla.** Pasa el cursor para abrirla y retíralo para cerrarla. En las Mac con notch se funde con él, y en Windows flota en la parte superior central.
+- **🏝️ Isla en la parte superior de la pantalla.** Pasa el cursor para abrirla y retíralo para cerrarla. Si haces clic dentro, queda abierta hasta que hagas clic fuera o pulses Esc. En las Mac con notch se funde con él, y en Windows flota en la parte superior central.
 - **🎧 Música.** Muestra la canción que suena, con carátula, progreso y controles (anterior, reproducir/pausa, siguiente y adelantar o retroceder).
   - En **macOS** controla Spotify y Música (Apple Music), y también YouTube y otros sitios en Safari, Chrome, Edge o Firefox, además de cualquier app que aparezca en "Reproduciendo ahora".
   - En **Windows** controla cualquier app que use los controles multimedia del sistema: Spotify, Chrome, Edge, el Reproductor multimedia y otras.

@@ -27,6 +27,8 @@ export default function App() {
   const [hover, setHover] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [pinned, setPinned] = useState(false)
+  /** true después de hacer clic dentro: la isla no se cierra hasta un clic fuera o Esc. */
+  const [engaged, setEngaged] = useState(false)
   const [tab, setTab] = useState<Tab>('music')
   const [dragging, setDragging] = useState(false)
   const [clock, setClock] = useState(() => new Date())
@@ -37,7 +39,7 @@ export default function App() {
   const cur = useCurrent(np, player)
 
   const setupMode = !!settings?.firstRun
-  const keepOpen = pinned || setupMode || dragging
+  const keepOpen = pinned || setupMode || dragging || engaged
 
   useEffect(() => {
     const api = window.island
@@ -47,6 +49,7 @@ export default function App() {
     const offs = [
       api.media.onUpdate(setNp),
       api.island.onHover(setHover),
+      api.island.onBlur(() => setEngaged(false)),
       api.island.onOpen((view) => {
         if (view === 'setup') api.settings.get().then(setSettings)
         setTab(view === 'setup' ? 'settings' : (view as Tab))
@@ -113,6 +116,7 @@ export default function App() {
     window.addEventListener('dragover', over)
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !setupMode) {
+        setEngaged(false)
         setPinned(false)
         setExpanded(false)
       }
@@ -150,7 +154,11 @@ export default function App() {
       <div
         ref={islandRef}
         className={cx('island', big ? 'open' : 'closed', cur && !big && 'has-media', setupMode && 'setup-mode')}
-        onMouseDown={() => window.island.island.focus()}
+        onMouseDown={() => {
+          setEngaged(true)
+          window.island.island.focus()
+        }}
+        onFocus={() => setEngaged(true)}
       >
         {!big && (
           <div className="pill" onClick={() => setExpanded(true)}>

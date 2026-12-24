@@ -21,7 +21,8 @@ const api = {
     setInteractive: (on: boolean) => ipcRenderer.send('island:interactive', on),
     focus: () => ipcRenderer.send('island:focus'),
     onHover: (cb: (inside: boolean) => void) => on('island:hover', cb),
-    onOpen: (cb: (view: string) => void) => on('island:open', cb)
+    onOpen: (cb: (view: string) => void) => on('island:open', cb),
+    onBlur: (cb: () => void) => on('island:blur', cb)
   },
   media: {
     get: (): Promise<NowPlaying> => ipcRenderer.invoke('media:get'),

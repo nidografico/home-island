@@ -21,6 +21,7 @@ let tray: Tray | null = null
 let islandRect: IslandRect = { x: WIN_W / 2 - 110, y: 0, width: 220, height: 36 }
 let hovering = false
 let forceInteractive = false
+let dialogOpen = false
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'island-media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
@@ -75,6 +76,10 @@ function createWindow(): void {
   position()
 
   win.once('ready-to-show', () => win?.showInactive())
+  // Clic fuera de la isla (en otra app o el escritorio) = soltarla.
+  win.on('blur', () => {
+    if (!dialogOpen) win?.webContents.send('island:blur')
+  })
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }
@@ -94,8 +99,9 @@ function startHoverWatcher(): void {
     if (!win || win.isDestroyed()) return
     const p = screen.getCursorScreenPoint()
     const b = win.getBounds()
-    const pad = 4
     const r = islandRect
+    // Abierta: margen amplio para que rozar el borde no la cierre.
+    const pad = r.height > 60 ? 16 : 4
     const inside =
       p.x >= b.x + r.x - pad && p.x <= b.x + r.x + r.width + pad &&
       p.y >= b.y + r.y - pad && p.y <= b.y + r.y + r.height + pad
@@ -189,10 +195,14 @@ app.whenReady().then(() => {
   ipcMain.handle('files:open', (_e, p: string) => shell.openPath(p))
   ipcMain.handle('files:reveal', (_e, p: string) => shell.showItemInFolder(p))
   ipcMain.handle('files:pickFolder', async () => {
-    forceInteractive = true
-    const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'] })
-    forceInteractive = false
-    return r.canceled ? null : r.filePaths[0]
+    dialogOpen = true
+    try {
+      const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'] })
+      return r.canceled ? null : r.filePaths[0]
+    } finally {
+      dialogOpen = false
+      win?.focus()
+    }
   })
   ipcMain.on('files:startDrag', async (e, p: string) => {
     const icon = await app.getFileIcon(p, { size: 'normal' }).catch(() => nativeImage.createFromPath(resource('icon.png')).resize({ width: 32 }))
