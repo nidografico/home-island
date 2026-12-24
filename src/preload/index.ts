@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
-  FileEntry, IslandNotification, IslandRect, Lyrics, MediaCommand, NowPlaying, PermissionsStatus, Placement, Settings, Track, UpdateStatus
+  CalEvent, FileEntry, IslandNotification, IslandRect, Lyrics, MediaCommand, NowPlaying, PermissionsStatus, Placement, Settings, Track, UpdateStatus
 } from '../shared/types'
 
 const on = <T>(channel: string, cb: (v: T) => void) => {
@@ -29,7 +29,8 @@ const api = {
     onPlacement: (cb: (p: Placement) => void) => on('island:placement', cb),
     onHover: (cb: (inside: boolean) => void) => on('island:hover', cb),
     onOpen: (cb: (view: string) => void) => on('island:open', cb),
-    onBlur: (cb: () => void) => on('island:blur', cb)
+    onBlur: (cb: () => void) => on('island:blur', cb),
+    onVolume: (cb: (v: { level: number; muted: boolean }) => void) => on('hud:volume', cb)
   },
   media: {
     get: (): Promise<NowPlaying> => ipcRenderer.invoke('media:get'),
@@ -47,6 +48,9 @@ const api = {
     home: () => ipcRenderer.invoke('youtube:home'),
     pause: () => ipcRenderer.invoke('youtube:pause'),
     setHost: (rect: IslandRect | null) => ipcRenderer.send('youtube:host', rect)
+  },
+  calendar: {
+    events: (): Promise<{ ok: boolean; items?: CalEvent[]; error?: string }> => ipcRenderer.invoke('calendar:events')
   },
   search: {
     local: (q: string): Promise<Track[]> => ipcRenderer.invoke('search:local', q),

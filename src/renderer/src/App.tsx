@@ -10,16 +10,19 @@ import { SetupWizard } from './components/SetupWizard'
 import { Visualizer } from './components/Visualizer'
 import { Marquee } from './components/Marquee'
 import { LyricsView } from './components/LyricsView'
+import { AgendaView } from './components/AgendaView'
 import { useLyrics } from './lyrics'
+import { useBattery, useWeather } from './glances'
 import { NotificationCard } from './components/NotificationCard'
-import { Close, Folder, Gear, Island, Lyrics as LyricsIcon, Music, Pin, Search } from './components/Icons'
+import { Calendar, Close, Folder, Gear, Island, Lyrics as LyricsIcon, Music, Pin, Search } from './components/Icons'
 
-type Tab = 'music' | 'lyrics' | 'search' | 'folders' | 'settings'
+type Tab = 'music' | 'lyrics' | 'search' | 'agenda' | 'folders' | 'settings'
 
 const TABS: Array<{ id: Tab; label: string; icon: ReactNode }> = [
   { id: 'music', label: 'Música', icon: <Music width={15} height={15} /> },
   { id: 'lyrics', label: 'Letra', icon: <LyricsIcon width={15} height={15} /> },
   { id: 'search', label: 'Buscar', icon: <Search width={15} height={15} /> },
+  { id: 'agenda', label: 'Agenda', icon: <Calendar width={15} height={15} /> },
   { id: 'folders', label: 'Carpetas', icon: <Folder width={15} height={15} /> },
   { id: 'settings', label: 'Ajustes', icon: <Gear width={15} height={15} /> }
 ]
@@ -48,6 +51,8 @@ export default function App() {
   const player = usePlayer()
   const cur = useCurrent(np, player)
   const lyr = useLyrics(cur)
+  const battery = useBattery()
+  const weather = useWeather(settings?.weatherCity ?? '')
   // La pestaña Letra solo aparece cuando la canción tiene letra (o se está buscando).
   const hasLyrics =
     !!lyr.lyrics && !lyr.lyrics.instrumental && ((lyr.lyrics.synced?.length ?? 0) > 0 || !!lyr.lyrics.plain)
@@ -56,6 +61,15 @@ export default function App() {
   const [notifs, setNotifs] = useState<IslandNotification[]>([])
   const notif = notifs[0]
   const dismiss = useCallback(() => setNotifs((q) => q.slice(1)), [])
+
+  // Aviso breve en la pastilla: volumen o batería. Se muestra unos segundos y desaparece.
+  const [hud, setHud] = useState<{ kind: 'volume' | 'battery'; level: number; charging?: boolean; muted?: boolean } | null>(null)
+  const hudTimer = useRef<number | undefined>(undefined)
+  const showHud = useCallback((h: NonNullable<typeof hud>) => {
+    setHud(h)
+    window.clearTimeout(hudTimer.current)
+    hudTimer.current = window.setTimeout(() => setHud(null), 2400)
+  }, [])
 
   const setupMode = !!settings?.firstRun
   // Permanece abierta solo mientras el cursor está encima (hover), se arrastra, o está fijada/config.
@@ -81,6 +95,7 @@ export default function App() {
       api.island.onPlacement(setPlace),
       api.settings.onChange(setSettings),
       api.notifications.onNotify((n) => setNotifs((q) => (q.some((x) => x.id === n.id) ? q : [...q, n].slice(-10)))),
+      api.island.onVolume((v) => showHud({ kind: 'volume', level: v.level, muted: v.muted })),
       api.island.onOpen((view) => {
         if (view === 'setup') api.settings.get().then(setSettings)
         setTab(view === 'setup' ? 'settings' : (view as Tab))
@@ -98,7 +113,24 @@ export default function App() {
   // Si estás en Letra y la canción no tiene letra, vuelve a Música.
   useEffect(() => {
     if (tab === 'lyrics' && !showLyrics) setTab('music')
-  }, [tab, showLyrics])
+    if (tab === 'agenda' && !settings?.calendarUrl) setTab('music')
+  }, [tab, showLyrics, settings?.calendarUrl])
+
+  // Batería: aviso breve al conectar/desconectar el cargador y cuando queda poca.
+  const prevCharging = useRef<boolean | null>(null)
+  const lowWarned = useRef(false)
+  useEffect(() => {
+    if (!battery) return
+    if (prevCharging.current !== null && battery.charging !== prevCharging.current) {
+      showHud({ kind: 'battery', level: battery.level, charging: battery.charging })
+    }
+    prevCharging.current = battery.charging
+    if (!battery.charging && battery.level <= 0.15 && !lowWarned.current) {
+      showHud({ kind: 'battery', level: battery.level, charging: false })
+      lowWarned.current = true
+    }
+    if (battery.level > 0.25) lowWarned.current = false
+  }, [battery, showHud])
 
   // Abrir al pasar el cursor; cerrar con retraso al salir.
   useEffect(() => {
@@ -297,7 +329,15 @@ export default function App() {
             onClick={() => !suppressClick.current && setExpanded(true)}
             title={settings.lockPosition ? 'Clic derecho: menú' : 'Arrastra para mover la isla · Clic derecho: menú'}
           >
-            {cur ? (
+            {hud ? (
+              <div className="pill-hud">
+                <span className="hud-ico">{hud.kind === 'volume' ? (hud.muted ? '🔇' : '🔊') : hud.charging ? '⚡' : '🔋'}</span>
+                <div className="hud-bar">
+                  <div className={cx('hud-fill', hud.kind === 'battery' && hud.level <= 0.15 && !hud.charging && 'low')} style={{ width: `${Math.round(hud.level * 100)}%` }} />
+                </div>
+                <span className="hud-val">{Math.round(hud.level * 100)}%</span>
+              </div>
+            ) : cur ? (
               <>
                 {/* Arriba (junto a la cámara): solo iconos animados. */}
                 <div className="pill-top">
@@ -315,9 +355,22 @@ export default function App() {
               </>
             ) : (
               <>
-                <Island width={14} height={14} className="pill-logo" />
+                {weather ? (
+                  <span className="pill-weather" title={`${weather.label} · ${weather.place}`}>
+                    <span>{weather.icon}</span>
+                    <span>{weather.temp}°</span>
+                  </span>
+                ) : (
+                  <Island width={14} height={14} className="pill-logo" />
+                )}
                 <span className="pill-spacer" />
                 <span className="pill-time">{time}</span>
+                {battery && (
+                  <span className={cx('pill-batt', battery.level <= 0.15 && !battery.charging && 'low')} title={battery.charging ? 'Cargando' : 'Batería'}>
+                    {battery.charging && <span className="batt-bolt">⚡</span>}
+                    {Math.round(battery.level * 100)}%
+                  </span>
+                )}
               </>
             )}
           </div>
@@ -330,7 +383,7 @@ export default function App() {
             ) : (
               <>
                 {(() => {
-                  const visibleTabs = TABS.filter((t) => t.id !== 'lyrics' || showLyrics)
+                  const visibleTabs = TABS.filter((t) => (t.id !== 'lyrics' || showLyrics) && (t.id !== 'agenda' || !!settings.calendarUrl))
                   const tabBtn = (t: (typeof TABS)[number]) => (
                     <button key={t.id} className={cx('tab', tab === t.id && 'on')} onClick={() => setTab(t.id)} title={t.label}>
                       {t.icon}
@@ -401,6 +454,7 @@ export default function App() {
                       service={settings.musicService}
                       initialQuery={searchQuery}
                     />}
+                  {tab === 'agenda' && <AgendaView onConfigure={() => setTab('settings')} />}
                   {tab === 'folders' && <FoldersView settings={settings} update={update} player={player} dragging={dragging} />}
                   {tab === 'settings' && (
                     <SettingsView settings={settings} update={update} addMusicFolder={addMusicFolder} onSetup={() => update({ firstRun: true })} />

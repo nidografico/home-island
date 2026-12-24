@@ -28,6 +28,9 @@
 <p align="center">
   <img src="docs/screenshots/ajustes.png" width="760" alt="Ajustes: servicio de música" />
 </p>
+<p align="center">
+  <img src="docs/screenshots/agenda.png" width="760" alt="Agenda: próximos eventos del calendario" />
+</p>
 
 ---
 

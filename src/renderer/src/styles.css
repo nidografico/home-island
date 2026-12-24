@@ -422,3 +422,27 @@ body.moving, body.moving * { cursor: grabbing !important; }
 .lib-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 8px; color: var(--dim); font-size: 12px; }
 .service-detail .dim { color: var(--dim); }
 .yt-key { flex-wrap: wrap; }
+
+/* ---------------- Vistazos: clima, batería, HUD ---------------- */
+.pill-weather { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
+.pill-batt { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: var(--dim); }
+.pill-batt.low { color: #ff5a5a; }
+.pill-batt .batt-bolt { color: #4be37a; }
+.pill-hud { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 2px; }
+.pill-hud .hud-ico { font-size: 14px; }
+.pill-hud .hud-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--softer); overflow: hidden; }
+.pill-hud .hud-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width 0.18s; }
+.pill-hud .hud-fill.low { background: #ff5a5a; }
+.pill-hud .hud-val { font-size: 12px; font-weight: 600; min-width: 34px; text-align: right; }
+.city-input { background: var(--softer); border: 0; border-radius: 8px; padding: 6px 10px; color: var(--text); outline: none; width: 190px; font: inherit; }
+
+/* ---------------- Agenda / calendario ---------------- */
+.agenda { height: 100%; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 14px; }
+.agenda-group { display: flex; flex-direction: column; gap: 6px; }
+.agenda-day { font-size: 12px; font-weight: 700; color: var(--dim); text-transform: capitalize; letter-spacing: .3px; }
+.agenda-item { display: flex; gap: 12px; align-items: baseline; padding: 8px 10px; background: var(--softer); border-radius: 10px; }
+.agenda-time { font-size: 12px; font-weight: 600; color: var(--accent); min-width: 78px; }
+.agenda-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.agenda-main strong { font-size: 14px; }
+.agenda-main span { font-size: 12px; color: var(--dim); }
+.agenda-hint { display: flex; gap: 8px; align-items: center; justify-content: center; }

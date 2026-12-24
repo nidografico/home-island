@@ -81,6 +81,29 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
           <Toggle label="Mostrar en la isla las notificaciones de otras apps" value={settings.mirrorNotifications} onChange={(v) => update({ mirrorNotifications: v })} />
           <Toggle label="Actualizar automáticamente desde GitHub" value={settings.autoUpdate} onChange={(v) => update({ autoUpdate: v })} />
           <label className="toggle">
+            <span>Clima (escribe tu ciudad; vacío para ocultarlo)</span>
+            <input
+              className="city-input"
+              defaultValue={settings.weatherCity}
+              placeholder="Ej.: Santo Domingo"
+              spellCheck={false}
+              onBlur={(e) => e.target.value.trim() !== settings.weatherCity && update({ weatherCity: e.target.value.trim() })}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            />
+          </label>
+          <Toggle label="HUD de volumen en la isla (solo Mac)" value={settings.volumeHud} onChange={(v) => update({ volumeHud: v })} />
+          <label className="toggle">
+            <span>Agenda (pega la URL iCal de tu calendario; vacío para ocultarla)</span>
+            <input
+              className="city-input"
+              defaultValue={settings.calendarUrl}
+              placeholder="https://…/basic.ics"
+              spellCheck={false}
+              onBlur={(e) => e.target.value.trim() !== settings.calendarUrl && update({ calendarUrl: e.target.value.trim() })}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            />
+          </label>
+          <label className="toggle">
             <span>Tiempo antes de cerrar la isla</span>
             <select value={settings.collapseDelay} onChange={(e) => update({ collapseDelay: Number(e.target.value) })}>
               <option value={300}>Rápido</option>

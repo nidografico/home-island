@@ -35,6 +35,9 @@ export interface Settings {
   /** Mostrar en la isla las notificaciones de las demás apps. */
   mirrorNotifications: boolean
   blockAds: boolean
+  weatherCity: string
+  volumeHud: boolean
+  calendarUrl: string
   /** Servicio de música que eligió la persona en el modo config. */
   musicService: MusicService
   /** Client ID de una app de Spotify (solo si el proyecto no trae uno). */
@@ -63,6 +66,14 @@ export interface Lyrics {
   instrumental: boolean
   track: string
   artist: string
+}
+
+export interface CalEvent {
+  title: string
+  start: number
+  end?: number
+  allDay: boolean
+  location?: string
 }
 
 export interface FileEntry {

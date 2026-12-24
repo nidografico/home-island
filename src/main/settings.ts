@@ -17,6 +17,9 @@ const defaults = (): Settings => ({
   youtubeApiKey: '',
   mirrorNotifications: true,
   blockAds: true,
+  weatherCity: '',
+  volumeHud: true,
+  calendarUrl: '',
   musicService: 'ytmusic',
   shortcuts: [app.getPath('downloads'), app.getPath('desktop'), app.getPath('documents')]
 })

@@ -18,6 +18,8 @@ import { diag } from './diag'
 import { makeStationary } from './mac-window'
 import { readNotch, type NotchGeometry } from './display-mac'
 import { YouTubeMusicView } from './youtube'
+import { VolumeWatcher } from './volume-mac'
+import { upcoming as calendarUpcoming } from './calendar'
 import type { Track } from '../shared/types'
 
 const WIN_W = 860
@@ -296,6 +298,12 @@ app.whenReady().then(() => {
   const youtube = new YouTubeMusicView(() => win)
   youtube.setBlockAds(getSettings().blockAds)
   onSettingsChange((st) => youtube.setBlockAds(st.blockAds))
+
+  // HUD de volumen (solo macOS): muestra el volumen en la isla al cambiarlo.
+  const volume = new VolumeWatcher((level, muted) => {
+    if (getSettings().volumeHud) win?.webContents.send('hud:volume', { level, muted })
+  })
+  volume.start()
   // El reproductor de YouTube de la isla tiene prioridad sobre lo que suene en el sistema.
   const provider = {
     get: async () => (await youtube.get()) ?? system.get(),
@@ -373,6 +381,15 @@ app.whenReady().then(() => {
   ipcMain.handle('youtube:play', (_e, track: Track) => {
     youtube.play(track)
     setTimeout(() => poller.tick(), 1500)
+  })
+  ipcMain.handle('calendar:events', async () => {
+    const url = getSettings().calendarUrl
+    if (!url) return { ok: true, items: [] }
+    try {
+      return { ok: true, items: await calendarUpcoming(url) }
+    } catch (e) {
+      return { ok: false, error: (e as Error).message }
+    }
   })
   ipcMain.handle('youtube:search', (_e, q: string) => youtube.search(q))
   ipcMain.handle('youtube:back', () => youtube.back())
