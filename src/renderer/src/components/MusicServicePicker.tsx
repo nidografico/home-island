@@ -31,15 +31,14 @@ export function MusicServicePicker({ settings, update, platform }: { settings: S
     refresh()
   }
 
-  // Al elegir un servicio con cuenta se abre de una vez el navegador para conectarla.
-  const [auto, setAuto] = useState<MusicService | null>(null)
   const choose = async (id: MusicService) => {
     update({ musicService: id })
+    // Spotify (aún sin registro) se escucha en el navegador; YouTube Music se conecta dentro de la isla.
     if (id === 'spotify') {
       const s = await window.island.spotify.status()
       if (!s.hasClientId) window.island.service.openWeb('spotify')
       else if (!s.connected) connect()
-    } else if (id === 'ytmusic') setAuto('ytmusic')
+    }
   }
 
   return (
@@ -76,57 +75,32 @@ export function MusicServicePicker({ settings, update, platform }: { settings: S
         </div>
       )}
 
-      {settings.musicService === 'ytmusic' && <YouTubeAccount settings={settings} autoConnect={auto === 'ytmusic'} onAutoDone={() => setAuto(null)} />}
+      {settings.musicService === 'ytmusic' && <YouTubeAccount />}
     </div>
   )
 }
 
-function YouTubeAccount({ settings, autoConnect, onAutoDone }: { settings: Settings; autoConnect: boolean; onAutoDone: () => void }) {
-  const [acc, setAcc] = useState<{ connected: boolean; hasClientId: boolean; name?: string } | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const refresh = () => window.island.google.status().then(setAcc)
+function YouTubeAccount() {
+  const [signedIn, setSignedIn] = useState(false)
   useEffect(() => {
-    refresh()
-  }, [settings.googleClientId])
-
-  const connect = async () => {
-    setBusy(true)
-    setError('')
-    const r = await window.island.google.connect()
-    setBusy(false)
-    if (!r.ok) setError(r.error === 'TIMEOUT' ? 'Se agotó el tiempo. Vuelve a intentarlo.' : r.error === 'access_denied' ? 'No diste acceso en el navegador.' : 'No se pudo conectar con Google.')
-    refresh()
-  }
-
-  useEffect(() => {
-    if (!autoConnect || !acc) return
-    onAutoDone()
-    if (!acc.hasClientId) window.island.service.openWeb('ytmusic')
-    else if (!acc.connected && !busy) connect()
-  }, [autoConnect, acc])
-
-  if (!acc) return null
+    const c = () => window.island.youtube.accountStatus().then((x) => setSignedIn(x.signedIn)).catch(() => {})
+    c()
+    const t = setInterval(c, 3000)
+    return () => clearInterval(t)
+  }, [])
   return (
     <div className="service-detail">
-      <span className="dim">Buscar y escuchar funciona sin cuenta. Con tu cuenta ves tus listas y tus «me gusta» en la isla.</span>
-      {!acc.hasClientId ? (
+      <span className="dim">Buscar y escuchar funciona sin cuenta. Para que suene desde tu cuenta —sin anuncios si tienes Premium— inicia sesión dentro de la isla.</span>
+      {signedIn ? (
         <div className="service-row">
-          <span className="dim">{WEB_MODE}</span>
-          <button className="btn sm primary" onClick={() => window.island.service.openWeb('ytmusic')}>Abrir YouTube Music</button>
-        </div>
-      ) : acc.connected ? (
-        <div className="service-row">
-          <span className="badge b-granted"><Check width={11} height={11} /> Conectado{acc.name ? ` como ${acc.name}` : ''}</span>
-          <button className="btn sm ghost" onClick={async () => { await window.island.google.disconnect(); refresh() }}>Cerrar sesión</button>
+          <span className="badge b-granted"><Check width={11} height={11} /> Tu cuenta está conectada en la isla</span>
+          <button className="btn sm ghost" onClick={() => window.island.youtube.signOut()}>Cerrar sesión</button>
         </div>
       ) : (
         <div className="service-row">
-          <span>Se abrirá tu navegador para que entres con tu cuenta de Google.</span>
-          <button className="btn sm primary" disabled={busy} onClick={connect}>{busy ? 'Esperando al navegador…' : 'Iniciar sesión'}</button>
+          <span>Ve a la pestaña <b>Buscar</b> y pulsa <b>Cuenta</b>: inicias sesión ahí mismo y la sesión queda guardada en la isla.</span>
         </div>
       )}
-      {error && <span className="hint err">{error}</span>}
     </div>
   )
 }

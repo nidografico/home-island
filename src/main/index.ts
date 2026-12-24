@@ -384,6 +384,9 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('youtube:search', (_e, q: string) => youtube.search(q))
   ipcMain.handle('youtube:back', () => youtube.back())
+  ipcMain.handle('youtube:signIn', () => youtube.signIn())
+  ipcMain.handle('youtube:accountStatus', async () => ({ signedIn: await youtube.isSignedIn() }))
+  ipcMain.handle('youtube:signOut', () => youtube.signOut())
   const googleCreds = (): google.GoogleCreds => {
     const s = getSettings()
     return s.googleClientId

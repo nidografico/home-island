@@ -54,7 +54,9 @@ export default function App() {
   const dismiss = useCallback(() => setNotifs((q) => q.slice(1)), [])
 
   const setupMode = !!settings?.firstRun
-  const keepOpen = pinned || setupMode || dragging || engaged || typing
+  // Permanece abierta solo mientras el cursor está encima (hover), se arrastra, o está fijada/config.
+  // Al salir el cursor de la ventana se colapsa, aunque haya un clic o se esté escribiendo.
+  const keepOpen = pinned || setupMode || dragging
 
   useEffect(() => {
     const api = window.island

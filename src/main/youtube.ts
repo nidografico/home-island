@@ -55,7 +55,8 @@ export class YouTubeMusicView {
   private ensure(): WebContentsView {
     if (this.view) return this.view
     const view = new WebContentsView({
-      webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' }
+      // partición permanente: la sesión de tu cuenta se guarda y sigue iniciada al reabrir la isla.
+      webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required', partition: 'persist:ytmusic' }
     })
     const wc = view.webContents
     wc.setUserAgent(UA)
@@ -116,6 +117,35 @@ export class YouTubeMusicView {
 
   home(): void {
     this.ensure().webContents.loadURL(HOME)
+  }
+
+  /**
+   * Inicia sesión con tu cuenta dentro del propio reproductor de la isla.
+   * La sesión se guarda en la isla (partición permanente), así la música suena
+   * desde tu cuenta —sin anuncios si tienes Premium— sin pasar por el navegador.
+   */
+  signIn(): void {
+    this.ensure().webContents.loadURL(`https://accounts.google.com/ServiceLogin?service=youtube&continue=${encodeURIComponent(HOME)}`)
+  }
+
+  /** Cierra la sesión: borra las cookies de la cuenta guardadas en la isla y recarga. */
+  async signOut(): Promise<void> {
+    const wc = this.view?.webContents
+    if (!wc) return
+    await wc.session.clearStorageData({ storages: ['cookies'] }).catch(() => {})
+    wc.loadURL(HOME)
+  }
+
+  /** true si hay una cuenta iniciada en el reproductor (aparece el avatar y no el enlace de entrar). */
+  async isSignedIn(): Promise<boolean> {
+    const r = await this.js<boolean>(
+      `(() => {
+        const avatar = document.querySelector('tp-yt-paper-icon-button#avatar-btn, #avatar-btn, img.ytmusic-nav-bar-renderer, ytmusic-settings-button')
+        const signIn = document.querySelector('a[href*="accounts.google"], ytmusic-nav-bar a[aria-label], tp-yt-paper-button[aria-label*="Iniciar"], tp-yt-paper-button[aria-label*="Sign in"]')
+        return !!avatar || !signIn
+      })()`
+    )
+    return !!r
   }
 
   private js<T>(code: string): Promise<T | null> {
