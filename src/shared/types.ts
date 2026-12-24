@@ -31,6 +31,8 @@ export interface Settings {
   lyricsInPill: boolean
   /** Carpetas fijadas como accesos directos en la isla. */
   shortcuts: string[]
+  /** Mostrar en la isla las notificaciones de las demás apps. */
+  mirrorNotifications: boolean
   /** Clave de la API de datos de YouTube (opcional, se guarda solo en este equipo). */
   youtubeApiKey: string
 }
@@ -80,6 +82,18 @@ export interface PermissionsStatus {
   notifications: PermissionState
   automation: PermissionState
   musicFolders: PermissionState
+  /** Leer las notificaciones del sistema (macOS: Acceso total al disco). */
+  systemNotifications: PermissionState
+}
+
+export interface IslandNotification {
+  id: string
+  appId: string
+  appName: string
+  icon?: string
+  title: string
+  subtitle?: string
+  body: string
 }
 
 export interface UpdateStatus {

@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
-  FileEntry, IslandRect, Lyrics, MediaCommand, NowPlaying, PermissionsStatus, Placement, Settings, Track, UpdateStatus
+  FileEntry, IslandNotification, IslandRect, Lyrics, MediaCommand, NowPlaying, PermissionsStatus, Placement, Settings, Track, UpdateStatus
 } from '../shared/types'
 
 const on = <T>(channel: string, cb: (v: T) => void) => {
@@ -60,17 +60,23 @@ const api = {
     pathFor: (file: File) => webUtils.getPathForFile(file),
     startDrag: (p: string) => ipcRenderer.send('files:startDrag', p)
   },
+  notifications: {
+    onNotify: (cb: (n: IslandNotification) => void) => on('island:notify', cb),
+    click: (n: IslandNotification) => ipcRenderer.invoke('notif:click', n),
+    test: () => ipcRenderer.invoke('notif:test')
+  },
   permissions: {
     status: (): Promise<PermissionsStatus> => ipcRenderer.invoke('perm:status'),
     testNotification: (): Promise<boolean> => ipcRenderer.invoke('perm:testNotification'),
-    open: (pane: 'notifications' | 'automation' | 'files' | 'startup') => ipcRenderer.invoke('perm:open', pane),
+    open: (pane: 'notifications' | 'automation' | 'files' | 'startup' | 'fulldisk') => ipcRenderer.invoke('perm:open', pane),
     requestAutomation: (): Promise<boolean> => ipcRenderer.invoke('perm:automation'),
     complete: (): Promise<void> => ipcRenderer.invoke('perm:complete')
   },
   app: {
     info: (): Promise<{ version: string; platform: NodeJS.Platform; packaged: boolean; notch: boolean; barHeight: number }> => ipcRenderer.invoke('app:info'),
     openUrl: (url: string) => ipcRenderer.invoke('url:open', url),
-    quit: () => ipcRenderer.invoke('app:quit')
+    quit: () => ipcRenderer.invoke('app:quit'),
+    relaunch: () => ipcRenderer.invoke('app:relaunch')
   },
   updates: {
     check: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:check'),

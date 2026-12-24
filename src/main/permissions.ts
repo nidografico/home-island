@@ -4,10 +4,11 @@ import { constants } from 'fs'
 import { getSettings, setSettings } from './settings'
 import type { PermissionsStatus, PermissionState } from '../shared/types'
 import type { MacMediaProvider } from './media/mac'
+import type { NotificationMirror } from './notifications'
 
 let notificationsTested: PermissionState = 'unknown'
 
-export async function getPermissions(mac: MacMediaProvider | null): Promise<PermissionsStatus> {
+export async function getPermissions(mac: MacMediaProvider | null, mirror: NotificationMirror): Promise<PermissionsStatus> {
   const folders = getSettings().musicFolders
   let musicFolders: PermissionState = folders.length ? 'granted' : 'unknown'
   for (const f of folders) {
@@ -21,7 +22,8 @@ export async function getPermissions(mac: MacMediaProvider | null): Promise<Perm
     platform: process.platform,
     notifications: Notification.isSupported() ? notificationsTested : 'denied',
     automation: process.platform !== 'darwin' ? 'not-needed' : mac?.automationDenied ? 'denied' : mac?.automationGranted ? 'granted' : 'unknown',
-    musicFolders
+    musicFolders,
+    systemNotifications: mirror.status
   }
 }
 
@@ -47,7 +49,7 @@ export function testNotification(): boolean {
   return true
 }
 
-export type SettingsPane = 'notifications' | 'automation' | 'files' | 'startup'
+export type SettingsPane = 'notifications' | 'automation' | 'files' | 'startup' | 'fulldisk'
 
 export function openSystemSettings(pane: SettingsPane): void {
   if (process.platform === 'darwin') {
@@ -55,7 +57,8 @@ export function openSystemSettings(pane: SettingsPane): void {
       notifications: 'x-apple.systempreferences:com.apple.Notifications-Settings.extension',
       automation: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation',
       files: 'x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders',
-      startup: 'x-apple.systempreferences:com.apple.LoginItems-Settings.extension'
+      startup: 'x-apple.systempreferences:com.apple.LoginItems-Settings.extension',
+      fulldisk: 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles'
     }
     shell.openExternal(urls[pane])
   } else if (process.platform === 'win32') {
@@ -63,7 +66,8 @@ export function openSystemSettings(pane: SettingsPane): void {
       notifications: 'ms-settings:notifications',
       automation: 'ms-settings:privacy',
       files: 'ms-settings:privacy-broadfilesystemaccess',
-      startup: 'ms-settings:startupapps'
+      startup: 'ms-settings:startupapps',
+      fulldisk: 'ms-settings:notifications'
     }
     shell.openExternal(urls[pane])
   }

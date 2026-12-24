@@ -90,6 +90,7 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
         <div className="prefs">
           <Toggle label="Abrir al iniciar sesión" value={settings.launchAtLogin} onChange={(v) => update({ launchAtLogin: v })} />
           <Toggle label="Mostrar la letra en la isla cerrada" value={settings.lyricsInPill} onChange={(v) => update({ lyricsInPill: v })} />
+          <Toggle label="Mostrar en la isla las notificaciones de otras apps" value={settings.mirrorNotifications} onChange={(v) => update({ mirrorNotifications: v })} />
           <Toggle label="Notificar cambios de canción" value={settings.notifyOnTrackChange} onChange={(v) => update({ notifyOnTrackChange: v })} />
           <Toggle label="Actualizar automáticamente desde GitHub" value={settings.autoUpdate} onChange={(v) => update({ autoUpdate: v })} />
           <label className="toggle">

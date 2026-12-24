@@ -5,6 +5,12 @@ import type { UpdateStatus } from '../shared/types'
 const RELEASES = 'https://github.com/nidografico/home-island/releases/latest'
 let status: UpdateStatus = { state: 'idle' }
 let win: BrowserWindow | null = null
+let notifier: ((title: string, body: string, onClick?: () => void) => void) | null = null
+
+/** Las notificaciones de Home Island salen en la isla. */
+export function setNotifier(fn: typeof notifier): void {
+  notifier = fn
+}
 
 function emit(s: UpdateStatus): void {
   status = s
@@ -58,6 +64,7 @@ export function installUpdate(): void {
 }
 
 function notify(title: string, body: string, onClick?: () => void): void {
+  if (notifier) return notifier(title, body, onClick)
   if (!Notification.isSupported()) return
   const n = new Notification({ title, body })
   if (onClick) n.on('click', onClick)

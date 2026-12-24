@@ -15,6 +15,7 @@ const defaults = (): Settings => ({
   islandPos: null,
   lyricsInPill: true,
   youtubeApiKey: '',
+  mirrorNotifications: true,
   shortcuts: [app.getPath('downloads'), app.getPath('desktop'), app.getPath('documents')]
 })
 

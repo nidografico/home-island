@@ -63,6 +63,25 @@ export function PermissionRows({ status, refresh, onPickMusic }: { status: Permi
       </div>
 
       <div className="perm">
+        <span className="perm-ico"><Bell /></span>
+        <div className="perm-text">
+          <strong>Notificaciones de otras apps en la isla</strong>
+          <span>
+            {mac
+              ? 'Activa Home Island en Acceso total al disco y reinicia. Para que solo salgan aquí, pon cada app en estilo "Ninguno" en Notificaciones.'
+              : 'Para que solo salgan aquí, desactiva "Mostrar banners de notificación" en cada app (deja activo el centro de notificaciones).'}
+          </span>
+        </div>
+        <Badge s={status.systemNotifications} />
+        {mac && <button className="btn sm" onClick={() => p.open('fulldisk')}>Dar acceso</button>}
+        {mac && status.systemNotifications !== 'granted' && (
+          <button className="btn sm ghost" onClick={() => window.island.app.relaunch()}>Reiniciar</button>
+        )}
+        <button className="btn sm ghost" onClick={() => p.open('notifications')}>Banners</button>
+        <button className="btn sm ghost" onClick={() => window.island.notifications.test()}>Probar</button>
+      </div>
+
+      <div className="perm">
         <span className="perm-ico"><Folder /></span>
         <div className="perm-text">
           <strong>Carpetas de música</strong>

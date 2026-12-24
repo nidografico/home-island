@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { NowPlaying, Placement, Settings } from '../../shared/types'
+import type { IslandNotification, NowPlaying, Placement, Settings } from '../../shared/types'
 import { usePlayer } from './player'
 import { cx } from './util'
 import { MusicView, useCurrent } from './components/MusicView'
@@ -11,6 +11,7 @@ import { Visualizer } from './components/Visualizer'
 import { Marquee } from './components/Marquee'
 import { LyricsView } from './components/LyricsView'
 import { useLyrics } from './lyrics'
+import { NotificationCard } from './components/NotificationCard'
 import { Folder, Gear, Island, Lyrics as LyricsIcon, Music, Pin, Search } from './components/Icons'
 
 type Tab = 'music' | 'lyrics' | 'search' | 'folders' | 'settings'
@@ -44,6 +45,10 @@ export default function App() {
   const player = usePlayer()
   const cur = useCurrent(np, player)
   const lyr = useLyrics(cur)
+  // Cola de notificaciones: se muestran de una en una y luego vuelve la música.
+  const [notifs, setNotifs] = useState<IslandNotification[]>([])
+  const notif = notifs[0]
+  const dismiss = useCallback(() => setNotifs((q) => q.slice(1)), [])
 
   const setupMode = !!settings?.firstRun
   const keepOpen = pinned || setupMode || dragging || engaged
@@ -58,6 +63,7 @@ export default function App() {
       api.island.onHover(setHover),
       api.island.onBlur(() => setEngaged(false)),
       api.island.onPlacement(setPlace),
+      api.notifications.onNotify((n) => setNotifs((q) => (q.some((x) => x.id === n.id) ? q : [...q, n].slice(-10)))),
       api.island.onOpen((view) => {
         if (view === 'setup') api.settings.get().then(setSettings)
         setTab(view === 'setup' ? 'settings' : (view as Tab))
@@ -85,6 +91,13 @@ export default function App() {
   useEffect(() => {
     window.island.island.setInteractive(keepOpen)
   }, [keepOpen])
+
+  // Cada notificación se ve unos segundos (se pausa con el cursor encima).
+  useEffect(() => {
+    if (!notif || hover) return
+    const t = window.setTimeout(dismiss, 6000)
+    return () => window.clearTimeout(t)
+  }, [notif, hover, dismiss])
 
   // Informa al proceso principal qué zona de la ventana es la isla (para los clics).
   useLayoutEffect(() => {
@@ -202,7 +215,7 @@ export default function App() {
     >
       <div
         ref={islandRef}
-        className={cx('island', big ? 'open' : 'closed', cur && !big && 'has-media', setupMode && 'setup-mode')}
+        className={cx('island', big ? 'open' : 'closed', cur && !big && !notif && 'has-media', notif && !big && 'notifying', setupMode && 'setup-mode')}
         onMouseDown={() => {
           setEngaged(true)
           window.island.island.focus()
@@ -213,7 +226,20 @@ export default function App() {
           window.island.island.menu()
         }}
       >
-        {!big && (
+        {!big && notif && (
+          <div className="notif-wrap">
+            <NotificationCard
+              n={notif}
+              onOpen={() => {
+                window.island.notifications.click(notif)
+                dismiss()
+              }}
+              onClose={dismiss}
+            />
+          </div>
+        )}
+
+        {!big && !notif && (
           <div
             className="pill"
             onMouseDown={beginDrag}
@@ -266,6 +292,18 @@ export default function App() {
                     <Pin width={14} height={14} />
                   </button>
                 </header>
+                {notif && (
+                  <div className="notif-overlay">
+                    <NotificationCard
+                      n={notif}
+                      onOpen={() => {
+                        window.island.notifications.click(notif)
+                        dismiss()
+                      }}
+                      onClose={dismiss}
+                    />
+                  </div>
+                )}
                 <div className="view">
                   {tab === 'music' && <MusicView cur={cur} player={player} onSearch={() => setTab('search')} />}
                   {tab === 'lyrics' && <LyricsView cur={cur} player={player} state={lyr} />}

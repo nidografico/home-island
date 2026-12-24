@@ -9,7 +9,9 @@ import { MacMediaProvider } from './media/mac'
 import { AUDIO_EXT, buildIndex, searchLocal, searchOnline, searchYouTube } from './search'
 import { describe, listDir } from './files'
 import { completeSetup, getPermissions, openSystemSettings, SettingsPane, testNotification } from './permissions'
-import { checkForUpdates, getUpdateStatus, initUpdater, installUpdate } from './updater'
+import { checkForUpdates, getUpdateStatus, initUpdater, installUpdate, setNotifier } from './updater'
+import { NotificationMirror } from './notifications'
+import type { IslandNotification } from '../shared/types'
 import type { IslandRect, MediaCommand, Placement, Settings } from '../shared/types'
 import { getLyrics } from './lyrics'
 import { YouTubePlayer } from './youtube'
@@ -246,10 +248,28 @@ app.whenReady().then(() => {
     command: async (cmd: MediaCommand, arg?: number) => ((await youtube.get()) ? youtube.command(cmd, arg) : system.command(cmd, arg)),
     dispose: () => system.dispose()
   }
+  // ---------- Notificaciones en la isla ----------
+  const notifyIsland = (n: IslandNotification) => win?.webContents.send('island:notify', n)
+  const ownActions = new Map<string, () => void>()
+  const ownIcon = nativeImage.createFromPath(resource('icon.png')).resize({ width: 64 }).toDataURL()
+  const notifyOwn = (title: string, body: string, onClick?: () => void) => {
+    const id = `own:${Date.now()}`
+    if (onClick) ownActions.set(id, onClick)
+    notifyIsland({ id, appId: 'io.github.nidografico.homeisland', appName: 'Home Island', icon: ownIcon, title, body })
+  }
+  setNotifier(notifyOwn)
+  const mirror = new NotificationMirror(notifyIsland)
+  const applyMirror = (s: Settings) => (s.mirrorNotifications ? mirror.start() : mirror.stop())
+  applyMirror(getSettings())
+  onSettingsChange(applyMirror)
+
   const poller = new MediaPoller(provider, (np, changed) => {
     win?.webContents.send('media:update', np)
-    if (changed && np.playing && getSettings().notifyOnTrackChange && Notification.isSupported()) {
-      new Notification({ title: np.title, body: [np.artist, np.album].filter(Boolean).join(' — '), silent: true }).show()
+    if (changed && np.playing && getSettings().notifyOnTrackChange) {
+      notifyIsland({
+        id: `track:${Date.now()}`, appId: 'music', appName: np.app ?? 'Música', icon: np.artwork,
+        title: np.title, body: [np.artist, np.album].filter(Boolean).join(' — ')
+      })
     }
   })
   poller.start()
@@ -327,7 +347,21 @@ app.whenReady().then(() => {
     if (/^https:\/\//.test(url)) shell.openExternal(url)
   })
 
-  ipcMain.handle('perm:status', () => getPermissions(mac))
+  ipcMain.handle('perm:status', () => getPermissions(mac, mirror))
+  ipcMain.handle('notif:click', (_e, n: IslandNotification) => {
+    const own = ownActions.get(n.id)
+    if (own) {
+      ownActions.delete(n.id)
+      own()
+    } else if (!n.id.startsWith('track:') && !n.id.startsWith('test:')) mirror.openApp(n.appId)
+  })
+  ipcMain.handle('notif:test', () =>
+    notifyIsland({
+      id: `test:${Date.now()}`, appId: 'test', appName: 'Home Island', icon: ownIcon,
+      title: 'Así se ven tus notificaciones', body: 'Aparecen aquí unos segundos y luego vuelve la música.'
+    })
+  )
+  ipcMain.handle('app:relaunch', () => { app.relaunch(); app.quit() })
   ipcMain.handle('perm:testNotification', () => testNotification())
   ipcMain.handle('perm:open', (_e, pane: SettingsPane) => openSystemSettings(pane))
   ipcMain.handle('perm:automation', async () => {
