@@ -1,4 +1,5 @@
-import { app, safeStorage, shell } from 'electron'
+import { app, safeStorage } from 'electron'
+import { openSystemBrowser } from './browser'
 import { createHash, randomBytes } from 'crypto'
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'fs'
 import { createServer, Server } from 'http'
@@ -131,7 +132,7 @@ export function connect(creds: GoogleCreds): Promise<boolean> {
         code_challenge_method: 'S256', code_challenge: challenge, state,
         access_type: 'offline', prompt: 'consent select_account'
       })
-      shell.openExternal(`https://accounts.google.com/o/oauth2/v2/auth?${q}`)
+      openSystemBrowser(`https://accounts.google.com/o/oauth2/v2/auth?${q}`)
     })
   })
 }

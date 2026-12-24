@@ -48,6 +48,9 @@ const api = {
     pause: () => ipcRenderer.invoke('youtube:pause'),
     setHost: (rect: IslandRect | null) => ipcRenderer.send('youtube:host', rect)
   },
+  service: {
+    openWeb: (service: 'ytmusic' | 'spotify') => ipcRenderer.invoke('service:openWeb', service)
+  },
   google: {
     status: (): Promise<{ connected: boolean; hasClientId: boolean; name?: string; picture?: string }> => ipcRenderer.invoke('google:status'),
     connect: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('google:connect'),

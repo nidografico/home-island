@@ -1,4 +1,5 @@
 import { app, safeStorage, shell } from 'electron'
+import { openSystemBrowser } from './browser'
 import { execFile } from 'child_process'
 import { createHash, randomBytes } from 'crypto'
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'fs'
@@ -108,7 +109,7 @@ export function connect(clientId: string): Promise<boolean> {
         client_id: clientId, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPES,
         code_challenge_method: 'S256', code_challenge: challenge, state
       })
-      shell.openExternal(`https://accounts.spotify.com/authorize?${q}`)
+      openSystemBrowser(`https://accounts.spotify.com/authorize?${q}`)
     })
   })
 }

@@ -115,7 +115,7 @@ export function SearchView({ player, service, onConfigure, initialQuery }: { pla
           onClick={async () => {
             const r = await window.island.spotify.connect()
             if (r.ok) setSpotifyReady(true)
-            else if (r.error === 'NO_CLIENT_ID') onConfigure() // Ajustes explica que aún no está disponible
+            else if (r.error === 'NO_CLIENT_ID') window.island.service.openWeb('spotify')
           }}
         >
           Cuenta
@@ -195,7 +195,10 @@ function useYouTubeAccount(active: boolean, onConfigure: () => void) {
   const click = async () => {
     setNotice(null)
     if (account?.connected) return setOpen((o) => !o)
-    if (!account?.hasClientId) return setNotice({ text: 'La conexión con cuenta llegará en una próxima versión. Puedes buscar y escuchar sin cuenta.' })
+    if (!account?.hasClientId) {
+      window.island.service.openWeb('ytmusic')
+      return setNotice({ text: 'Se abrió el navegador para que inicies sesión en YouTube Music. Lo que suene allí aparece en la isla.' })
+    }
     setBusy(true)
     setNotice({ text: 'Se abrió tu navegador: inicia sesión con Google y acepta el acceso. Luego vuelve aquí.' })
     const r = await window.island.google.connect()

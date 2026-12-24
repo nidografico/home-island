@@ -20,6 +20,7 @@ import { readNotch, type NotchGeometry } from './display-mac'
 import { YouTubeMusicView } from './youtube'
 import * as spotify from './spotify'
 import * as google from './google'
+import { openSystemBrowser, SERVICE_LOGIN } from './browser'
 import type { Track } from '../shared/types'
 
 const WIN_W = 760
@@ -397,6 +398,7 @@ app.whenReady().then(() => {
       return { ok: false, error: (e as Error).message }
     }
   })
+  ipcMain.handle('service:openWeb', (_e, service: string) => SERVICE_LOGIN[service] && openSystemBrowser(SERVICE_LOGIN[service]))
   ipcMain.handle('google:disconnect', () => google.disconnect())
   ipcMain.handle('google:playlists', async () => {
     try {

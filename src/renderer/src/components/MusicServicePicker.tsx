@@ -3,7 +3,7 @@ import type { MusicService, Settings } from '../../../shared/types'
 import { cx } from '../util'
 import { Check } from './Icons'
 
-const NOT_READY = 'La conexión con cuenta llegará en una próxima versión. Mientras tanto puedes buscar y escuchar igual.'
+const WEB_MODE = 'Se abrió el navegador para que inicies sesión. Lo que escuches allí aparece en la isla y lo controlas desde aquí.'
 
 const SERVICES: Array<{ id: MusicService; name: string; desc: string; mac?: boolean }> = [
   { id: 'ytmusic', name: 'YouTube Music', desc: 'Gratis. Busca y escucha dentro de la isla, solo música.' },
@@ -37,7 +37,8 @@ export function MusicServicePicker({ settings, update, platform }: { settings: S
     update({ musicService: id })
     if (id === 'spotify') {
       const s = await window.island.spotify.status()
-      if (s.hasClientId && !s.connected) connect()
+      if (!s.hasClientId) window.island.service.openWeb('spotify')
+      else if (!s.connected) connect()
     } else if (id === 'ytmusic') setAuto('ytmusic')
   }
 
@@ -56,7 +57,10 @@ export function MusicServicePicker({ settings, update, platform }: { settings: S
       {settings.musicService === 'spotify' && sp && (
         <div className="service-detail">
           {!sp.hasClientId ? (
-            <span className="dim">{NOT_READY}</span>
+            <div className="service-row">
+              <span className="dim">{WEB_MODE}</span>
+              <button className="btn sm primary" onClick={() => window.island.service.openWeb('spotify')}>Abrir Spotify</button>
+            </div>
           ) : sp.connected ? (
             <div className="service-row">
               <span className="badge b-granted"><Check width={11} height={11} /> Spotify conectado</span>
@@ -98,7 +102,8 @@ function YouTubeAccount({ settings, autoConnect, onAutoDone }: { settings: Setti
   useEffect(() => {
     if (!autoConnect || !acc) return
     onAutoDone()
-    if (acc.hasClientId && !acc.connected && !busy) connect()
+    if (!acc.hasClientId) window.island.service.openWeb('ytmusic')
+    else if (!acc.connected && !busy) connect()
   }, [autoConnect, acc])
 
   if (!acc) return null
@@ -106,7 +111,10 @@ function YouTubeAccount({ settings, autoConnect, onAutoDone }: { settings: Setti
     <div className="service-detail">
       <span className="dim">Buscar y escuchar funciona sin cuenta. Con tu cuenta ves tus listas y tus «me gusta» en la isla.</span>
       {!acc.hasClientId ? (
-        <span className="dim">{NOT_READY}</span>
+        <div className="service-row">
+          <span className="dim">{WEB_MODE}</span>
+          <button className="btn sm primary" onClick={() => window.island.service.openWeb('ytmusic')}>Abrir YouTube Music</button>
+        </div>
       ) : acc.connected ? (
         <div className="service-row">
           <span className="badge b-granted"><Check width={11} height={11} /> Conectado{acc.name ? ` como ${acc.name}` : ''}</span>
