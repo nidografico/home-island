@@ -6,13 +6,25 @@
 
 <p align="center">
   Una isla dinámica de código abierto para <b>Windows</b> y <b>macOS</b>.<br/>
-  Música, carpetas y búsqueda de canciones, todo sin salir de la isla.
+  Música, letra y búsqueda de canciones, todo en una misma pantalla y sin salir de la isla.
 </p>
 
 <p align="center">
-  <a href="https://github.com/nidografico/home-island/releases/latest">Descargar</a> ·
+  <a href="https://github.com/nidografico/home-island/releases/download/v0.1.26/HomeIsland-Setup-0.1.26.exe">
+    <img src="https://img.shields.io/badge/Descargar-Windows-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Descargar para Windows" />
+  </a>
+  <a href="https://github.com/nidografico/home-island/releases/download/v0.1.26/HomeIsland-0.1.26-arm64.dmg">
+    <img src="https://img.shields.io/badge/Descargar-macOS%20Apple%20Silicon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar para macOS (Apple Silicon)" />
+  </a>
+  <a href="https://github.com/nidografico/home-island/releases/download/v0.1.26/HomeIsland-0.1.26-x64.dmg">
+    <img src="https://img.shields.io/badge/Descargar-macOS%20Intel-555555?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar para macOS (Intel)" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/nidografico/home-island/releases/latest">Todas las versiones</a> ·
   <a href="#desarrollo">Desarrollo</a> ·
-  <a href="#publicar-una-versión">Publicar una versión</a>
+  <a href="#-apoya-el-proyecto">Donar ☕</a>
 </p>
 
 ---
@@ -20,13 +32,30 @@
 ## Capturas
 
 <p align="center">
-  <img src="docs/screenshots/musica.png" width="760" alt="Reproductor en la isla abierta" />
+  <img src="docs/screenshots/reproductor.png" width="760" alt="Reproductor con volumen, repetir y botón para quitar la música" />
 </p>
+
+<p align="center"><b>Música, letra y búsqueda en una misma pantalla.</b></p>
+
+### 🔎 Buscar sin salir de la isla
+
+<p align="center">
+  <img src="docs/screenshots/buscar.gif" width="720" alt="Escribir en el buscador y ver los resultados dentro de la isla" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/buscar.png" width="760" alt="Resultados de búsqueda de YouTube Music dentro de la isla" />
+</p>
+
+### ⚙️ Ajustes
+
+<p align="center">
+  <img src="docs/screenshots/ajustes.png" width="760" alt="Ajustes rediseñados: apoyo al proyecto y servicio de música" />
+</p>
+
+### 🗓️ Isla cerrada y Agenda
+
 <p align="center">
   <img src="docs/screenshots/cerrada.png" width="420" alt="Isla cerrada, junto a la cámara" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/ajustes.png" width="760" alt="Ajustes: servicio de música" />
 </p>
 <p align="center">
   <img src="docs/screenshots/agenda.png" width="760" alt="Agenda: próximos eventos del calendario" />
@@ -167,6 +196,24 @@ git push --follow-tags
 ```
 
 La app instalada detecta la nueva versión por sí sola.
+
+## ☕ Apoya el proyecto
+
+Home Island es **gratis y de código abierto**. Si te sirve y quieres que siga creciendo, me ayudas muchísimo con un café.
+
+<p align="center">
+  <a href="https://github.com/nidografico">
+    <img src="https://github.com/nidografico.png" width="96" alt="nidografico" style="border-radius:50%" />
+  </a>
+</p>
+<p align="center">
+  Hecho con 💙 por <a href="https://github.com/nidografico"><b>@nidografico</b></a>
+</p>
+<p align="center">
+  <a href="https://www.paypal.com/donate/?business=ericksuarezdo%40gmail.com&no_recurring=0&item_name=Apoyar%20el%20desarrollo%20de%20Home%20Island&currency_code=USD">
+    <img src="https://img.shields.io/badge/Regálame%20un%20café-PayPal-FFDD00?style=for-the-badge&logo=paypal&logoColor=003087" alt="Regálame un café" />
+  </a>
+</p>
 
 ## Licencia
 
