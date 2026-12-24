@@ -100,7 +100,7 @@ function QuickSearch({ onSearch }: { onSearch: (q: string) => void }) {
 export function MusicView({ cur, player, onSearch, onShowVideo, volume, onVolume, compact }: { cur: Current | null; player: Player; onSearch: (q: string) => void; onShowVideo: () => void; volume: number; onVolume: (v: number) => void; compact?: boolean }) {
   const [ytRepeat, setYtRepeat] = useState(false)
   if (!cur) {
-    if (compact) return <div className="now-strip empty"><Visualizer playing={false} bars={4} /><span>Nada sonando. Pulsa <strong>Buscar</strong> para elegir algo.</span></div>
+    if (compact) return <div className="now-strip"><Visualizer playing={false} bars={4} /><span>Nada sonando. Pulsa <strong>Buscar</strong> para elegir algo.</span></div>
     return (
       <div className="empty">
         <div className="empty-art"><Visualizer playing={false} bars={5} /></div>
