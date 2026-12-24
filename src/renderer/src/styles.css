@@ -409,3 +409,7 @@ body.moving, body.moving * { cursor: grabbing !important; }
 
 .close-btn { background: var(--soft); }
 .close-btn:hover { background: rgba(248, 113, 113, 0.18); color: var(--bad); }
+
+.empty-main { flex: 1; display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
+.empty-main p { margin: 0; font-size: 12px; }
+.quick-search input { user-select: text; }

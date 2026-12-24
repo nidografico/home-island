@@ -37,6 +37,7 @@ export default function App() {
   /** Hay un campo de texto activo: mientras escribes, la isla nunca se cierra. */
   const [typing, setTyping] = useState(false)
   const [tab, setTab] = useState<Tab>('music')
+  const [searchQuery, setSearchQuery] = useState('')
   const [dragging, setDragging] = useState(false)
   const [clock, setClock] = useState(() => new Date())
   const [place, setPlace] = useState<Placement>({ atTop: true, centered: true, notch: false, barHeight: 32, notchWidth: 0, notchHeight: 0, model: '' })
@@ -374,11 +375,20 @@ export default function App() {
                   {tab === 'music' && <MusicView
                       cur={cur}
                       player={player}
-                      onSearch={() => setTab('search')}
+                      onSearch={(q) => {
+                        setSearchQuery(q)
+                        setTab('search')
+                      }}
                       onShowVideo={() => setTab('search')}
                     />}
                   {tab === 'lyrics' && <LyricsView cur={cur} player={player} state={lyr} />}
-                  {tab === 'search' && <SearchView player={player} service={settings.musicService} onConfigure={() => setTab('settings')} />}
+                  {tab === 'search' && <SearchView
+                      key={searchQuery}
+                      player={player}
+                      service={settings.musicService}
+                      initialQuery={searchQuery}
+                      onConfigure={() => setTab('settings')}
+                    />}
                   {tab === 'folders' && <FoldersView settings={settings} update={update} player={player} dragging={dragging} />}
                   {tab === 'settings' && (
                     <SettingsView settings={settings} update={update} addMusicFolder={addMusicFolder} onSetup={() => update({ firstRun: true })} />

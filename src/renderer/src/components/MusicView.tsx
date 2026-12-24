@@ -71,15 +71,32 @@ export function controls(cur: Current | null, player: Player) {
   }
 }
 
-export function MusicView({ cur, player, onSearch, onShowVideo }: { cur: Current | null; player: Player; onSearch: () => void; onShowVideo: () => void }) {
+/** Buscador directo: escribir y Enter, sin pasar por botones. */
+function QuickSearch({ onSearch }: { onSearch: (q: string) => void }) {
+  const [q, setQ] = useState('')
+  return (
+    <form
+      className="search-bar big quick-search"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (q.trim()) onSearch(q.trim())
+      }}
+    >
+      <Search />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca una canción o artista" spellCheck={false} autoFocus />
+    </form>
+  )
+}
+
+export function MusicView({ cur, player, onSearch, onShowVideo }: { cur: Current | null; player: Player; onSearch: (q: string) => void; onShowVideo: () => void }) {
   if (!cur) {
     return (
       <div className="empty">
         <div className="empty-art"><Visualizer playing={false} bars={5} /></div>
-        <div>
-          <h3>No suena nada</h3>
-          <p>Reproduce música en Spotify, Música o cualquier app compatible, o busca una canción aquí mismo.</p>
-          <button className="btn primary" onClick={onSearch}><Search /> Buscar canciones</button>
+        <div className="empty-main">
+          <h3>¿Qué quieres escuchar?</h3>
+          <QuickSearch onSearch={onSearch} />
+          <p>Escribe una canción o artista y pulsa Enter.</p>
         </div>
       </div>
     )

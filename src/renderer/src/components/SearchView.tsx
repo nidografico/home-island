@@ -14,8 +14,8 @@ const PLACEHOLDER: Record<MusicService, string> = {
 }
 
 /** Búsqueda simple: un solo campo; los resultados vienen del servicio elegido y de tu equipo. */
-export function SearchView({ player, service, onConfigure }: { player: Player; service: MusicService; onConfigure: () => void }) {
-  const [q, setQ] = useState('')
+export function SearchView({ player, service, onConfigure, initialQuery }: { player: Player; service: MusicService; onConfigure: () => void; initialQuery?: string }) {
+  const [q, setQ] = useState(initialQuery ?? '')
   const [local, setLocal] = useState<Track[]>([])
   const [remote, setRemote] = useState<Track[]>([])
   const [loading, setLoading] = useState(false)
