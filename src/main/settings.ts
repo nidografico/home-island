@@ -19,6 +19,8 @@ const defaults = (): Settings => ({
   mirrorNotifications: true,
   musicService: 'ytmusic',
   spotifyClientId: '',
+  googleClientId: '',
+  googleClientSecret: '',
   shortcuts: [app.getPath('downloads'), app.getPath('desktop'), app.getPath('documents')]
 })
 

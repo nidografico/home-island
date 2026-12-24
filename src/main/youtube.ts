@@ -104,40 +104,10 @@ export class YouTubeMusicView {
 
   play(track: Track): void {
     const id = track.externalUrl ? videoId(track.externalUrl) : null
-    if (id) this.ensure().webContents.loadURL(`${HOME}watch?v=${id}`)
+    const list = track.externalUrl?.match(/[?&]list=([\w-]+)/)?.[1]
+    if (id) this.ensure().webContents.loadURL(`${HOME}watch?v=${id}${list ? `&list=${list}` : ''}`)
   }
 
-  /**
-   * Inicio de sesión de Google para YouTube Music, en una ventana tipo navegador de Home Island.
-   * Usa la misma sesión que la isla, así que al terminar la música de la isla ya queda con tu cuenta
-   * (un navegador externo no puede compartir esa sesión con la app).
-   */
-  signIn(): void {
-    if (this.login && !this.login.isDestroyed()) return this.login.focus()
-    const login = new BrowserWindow({
-      width: 480,
-      height: 680,
-      title: 'Iniciar sesión · YouTube Music',
-      alwaysOnTop: true,
-      autoHideMenuBar: true,
-      webPreferences: { contextIsolation: true, sandbox: true }
-    })
-    // Google bloquea el inicio de sesión en algunas apps; con este agente de usuario lo permite.
-    login.webContents.setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:128.0) Gecko/20100101 Firefox/128.0')
-    const done = (url: string) => {
-      if (url.startsWith(HOME)) {
-        login.close()
-        this.ensure().webContents.reload()
-      }
-    }
-    login.webContents.on('did-navigate', (_e, url) => done(url))
-    login.webContents.on('did-redirect-navigation', (_e, url) => done(url))
-    login.on('closed', () => (this.login = null))
-    login.loadURL(`https://accounts.google.com/ServiceLogin?service=youtube&passive=true&continue=${encodeURIComponent(HOME)}`)
-    this.login = login
-  }
-
-  private login: BrowserWindow | null = null
 
   back(): void {
     const wc = this.view?.webContents

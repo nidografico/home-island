@@ -75,6 +75,18 @@ Si aparece "Windows protegió tu PC", haz clic en **Más información → Ejecut
 | Carpetas | Se concede al elegir cada carpeta | No hace falta |
 | Notificaciones de otras apps | Ajustes del Sistema → Privacidad y seguridad → **Acceso total al disco** | No hace falta |
 
+## Conectar tu cuenta de YouTube Music (opcional, una sola vez)
+
+Buscar y escuchar en la isla funciona sin cuenta. Con tu cuenta ves tus listas y tus «me gusta». El acceso se da en el **navegador predeterminado** del equipo, que es lo que Google exige a las apps de escritorio:
+
+1. En [Google Cloud](https://console.cloud.google.com/), crea un proyecto y activa la **YouTube Data API v3**.
+2. En *Pantalla de consentimiento de OAuth*, añade tu correo como usuario de prueba.
+3. En *Credenciales*, crea un **ID de cliente de OAuth** de tipo **App de escritorio**.
+4. Pega el ID y el secreto en Home Island (Ajustes → Servicio de música → YouTube Music), o ponlos en `DEFAULT_GOOGLE_CLIENT_ID` / `DEFAULT_GOOGLE_CLIENT_SECRET` en `src/main/google.ts`.
+5. Pulsa **Cuenta** en la pestaña Buscar: se abre el navegador para iniciar sesión y dar acceso.
+
+El reproductor de la isla no comparte la sesión del navegador, así que reproduce sin tu cuenta (sin las ventajas de Premium).
+
 ## Conectar Spotify (una sola vez)
 
 Spotify exige que cada app esté registrada:

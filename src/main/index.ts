@@ -19,6 +19,7 @@ import { makeStationary } from './mac-window'
 import { readNotch, type NotchGeometry } from './display-mac'
 import { YouTubeMusicView } from './youtube'
 import * as spotify from './spotify'
+import * as google from './google'
 import type { Track } from '../shared/types'
 
 const WIN_W = 760
@@ -382,7 +383,35 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('youtube:search', (_e, q: string) => youtube.search(q))
   ipcMain.handle('youtube:back', () => youtube.back())
-  ipcMain.handle('youtube:signIn', () => youtube.signIn())
+  const googleCreds = (): google.GoogleCreds => {
+    const s = getSettings()
+    return s.googleClientId
+      ? { id: s.googleClientId, secret: s.googleClientSecret }
+      : { id: google.DEFAULT_GOOGLE_CLIENT_ID, secret: google.DEFAULT_GOOGLE_CLIENT_SECRET }
+  }
+  ipcMain.handle('google:status', () => ({ ...google.account(), hasClientId: !!googleCreds().id }))
+  ipcMain.handle('google:connect', async () => {
+    try {
+      return { ok: await google.connect(googleCreds()) }
+    } catch (e) {
+      return { ok: false, error: (e as Error).message }
+    }
+  })
+  ipcMain.handle('google:disconnect', () => google.disconnect())
+  ipcMain.handle('google:playlists', async () => {
+    try {
+      return { ok: true, items: await google.playlists(googleCreds()) }
+    } catch (e) {
+      return { ok: false, error: (e as Error).message }
+    }
+  })
+  ipcMain.handle('google:playlist', async (_e, id: string) => {
+    try {
+      return { ok: true, items: await google.playlistItems(googleCreds(), id) }
+    } catch (e) {
+      return { ok: false, error: (e as Error).message }
+    }
+  })
 
   ipcMain.handle('spotify:status', () => ({ connected: spotify.isConnected(), hasClientId: !!spotifyId() }))
   ipcMain.handle('spotify:connect', async () => {

@@ -21,6 +21,7 @@ export function SearchView({ player, service, onConfigure, initialQuery }: { pla
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [spotifyReady, setSpotifyReady] = useState(true)
+  const yt = useYouTubeAccount(service === 'ytmusic', onConfigure)
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -88,13 +89,24 @@ export function SearchView({ player, service, onConfigure, initialQuery }: { pla
       <input
         ref={input}
         value={q}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => {
+          setQ(e.target.value)
+          yt.close()
+        }}
         onKeyDown={(e) => e.key === 'Enter' && service === 'ytmusic' && q.trim() && window.island.youtube.search(q.trim())}
         placeholder={PLACEHOLDER[service]}
         spellCheck={false}
       />
       {service === 'ytmusic' && (
-        <button className="btn sm ghost" title="Iniciar sesión en YouTube Music con tu cuenta de Google" onClick={() => window.island.youtube.signIn()}>Cuenta</button>
+        <button
+          className={cx('btn sm ghost acct', yt.open && 'on')}
+          title={yt.account?.connected ? `Tu música (${yt.account.name ?? 'cuenta de Google'})` : 'Iniciar sesión en YouTube Music en tu navegador'}
+          disabled={yt.busy}
+          onClick={yt.click}
+        >
+          {yt.account?.picture && <img src={yt.account.picture} alt="" referrerPolicy="no-referrer" />}
+          {yt.busy ? 'Esperando al navegador…' : yt.account?.connected ? 'Mi música' : 'Cuenta'}
+        </button>
       )}
       {service === 'spotify' && (
         <button
@@ -116,7 +128,8 @@ export function SearchView({ player, service, onConfigure, initialQuery }: { pla
     return (
       <div className="search">
         {bar}
-        <YouTubeHost />
+        {yt.notice && <div className={cx('hint sm', yt.notice.err && 'err')}>{yt.notice.text}</div>}
+        {yt.open ? <YouTubeLibrary yt={yt} /> : <YouTubeHost />}
       </div>
     )
   }
@@ -162,6 +175,129 @@ export function SearchView({ player, service, onConfigure, initialQuery }: { pla
         {remote.map((t) => row(t, remote))}
         {q.trim() && !loading && !error && !local.length && !remote.length && <div className="hint">Sin resultados para “{q.trim()}”.</div>}
       </div>
+    </div>
+  )
+}
+
+type Lists = Array<{ id: string; title: string; count: number; artwork?: string }>
+
+/** Cuenta de YouTube Music: el acceso se da en el navegador predeterminado del equipo. */
+function useYouTubeAccount(active: boolean, onConfigure: () => void) {
+  const [account, setAccount] = useState<{ connected: boolean; hasClientId: boolean; name?: string; picture?: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [notice, setNotice] = useState<{ text: string; err?: boolean } | null>(null)
+  const refresh = () => window.island.google.status().then(setAccount)
+  useEffect(() => {
+    if (active) refresh()
+  }, [active])
+
+  const click = async () => {
+    setNotice(null)
+    if (account?.connected) return setOpen((o) => !o)
+    if (!account?.hasClientId) return onConfigure()
+    setBusy(true)
+    setNotice({ text: 'Se abrió tu navegador: inicia sesión con Google y acepta el acceso. Luego vuelve aquí.' })
+    const r = await window.island.google.connect()
+    setBusy(false)
+    await refresh()
+    if (r.ok) {
+      setNotice(null)
+      setOpen(true)
+    } else {
+      setNotice({
+        err: true,
+        text:
+          r.error === 'TIMEOUT' ? 'Se agotó el tiempo. Vuelve a pulsar Cuenta.'
+          : r.error === 'access_denied' ? 'No diste acceso en el navegador.'
+          : r.error === 'EADDRINUSE' ? 'Ya hay un inicio de sesión abierto en el navegador.'
+          : 'No se pudo conectar con Google. Vuelve a intentarlo.'
+      })
+    }
+  }
+  return { account, busy, open, notice, click, close: () => setOpen(false), refresh }
+}
+
+function YouTubeLibrary({ yt }: { yt: ReturnType<typeof useYouTubeAccount> }) {
+  const [lists, setLists] = useState<Lists | null>(null)
+  const [current, setCurrent] = useState<{ id: string; title: string } | null>(null)
+  const [tracks, setTracks] = useState<Track[] | null>(null)
+  const [error, setError] = useState('')
+
+  const fail = async (e?: string) => {
+    if (e === 'NOT_CONNECTED') {
+      await yt.refresh()
+      yt.close()
+      return
+    }
+    setError(e === 'quotaExceeded' ? 'Se alcanzó el límite diario de la API de YouTube.' : 'No se pudo cargar tu música.')
+  }
+
+  useEffect(() => {
+    window.island.google.playlists().then((r) => (r.ok ? setLists(r.items ?? []) : fail(r.error)))
+  }, [])
+
+  const openList = (l: { id: string; title: string }) => {
+    setCurrent(l)
+    setTracks(null)
+    window.island.google.playlist(l.id).then((r) => (r.ok ? setTracks(r.items ?? []) : fail(r.error)))
+  }
+
+  const play = (t: Track) => {
+    window.island.youtube.play(t)
+    yt.close()
+  }
+
+  return (
+    <div className="list">
+      <div className="lib-head">
+        {current ? (
+          <button className="link" onClick={() => setCurrent(null)}>‹ Tus listas</button>
+        ) : (
+          <span>{yt.account?.name ? `Música de ${yt.account.name}` : 'Tu música'}</span>
+        )}
+        <button
+          className="link"
+          onClick={async () => {
+            await window.island.google.disconnect()
+            await yt.refresh()
+            yt.close()
+          }}
+        >
+          Cerrar sesión
+        </button>
+      </div>
+      {error && <div className="hint err">{error}</div>}
+      {!current ? (
+        <>
+          {!lists && !error && <div className="hint">Cargando tus listas…</div>}
+          {lists?.map((l) => (
+            <div key={l.id} className="row" onClick={() => openList(l)}>
+              <div className="thumb" style={l.artwork ? { backgroundImage: `url("${l.artwork}")` } : undefined}>{!l.artwork && <Music />}</div>
+              <div className="row-text">
+                <strong>{l.title}</strong>
+                <span>{l.id === 'LL' ? 'Lo que marcaste con me gusta' : `${l.count} canciones`}</span>
+              </div>
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          <div className="list-label">{current.title}</div>
+          {!tracks && !error && <div className="hint">Cargando…</div>}
+          {tracks?.length === 0 && <div className="hint">Esta lista está vacía.</div>}
+          {tracks?.map((t) => (
+            <div key={t.id} className="row" onClick={() => play(t)} title="Clic para reproducir">
+              <div className="thumb" style={t.artwork ? { backgroundImage: `url("${t.artwork}")` } : undefined}>{!t.artwork && <Music />}</div>
+              <div className="row-text">
+                <strong>{t.title}</strong>
+                <span>{t.artist}</span>
+              </div>
+              <Play width={15} height={15} className="row-play" />
+            </div>
+          ))}
+        </>
+      )}
     </div>
   )
 }

@@ -44,10 +44,17 @@ const api = {
     play: (track: Track) => ipcRenderer.invoke('youtube:play', track),
     search: (q: string) => ipcRenderer.invoke('youtube:search', q),
     back: () => ipcRenderer.invoke('youtube:back'),
-    signIn: () => ipcRenderer.invoke('youtube:signIn'),
     home: () => ipcRenderer.invoke('youtube:home'),
     pause: () => ipcRenderer.invoke('youtube:pause'),
     setHost: (rect: IslandRect | null) => ipcRenderer.send('youtube:host', rect)
+  },
+  google: {
+    status: (): Promise<{ connected: boolean; hasClientId: boolean; name?: string; picture?: string }> => ipcRenderer.invoke('google:status'),
+    connect: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('google:connect'),
+    disconnect: () => ipcRenderer.invoke('google:disconnect'),
+    playlists: (): Promise<{ ok: boolean; items?: Array<{ id: string; title: string; count: number; artwork?: string }>; error?: string }> =>
+      ipcRenderer.invoke('google:playlists'),
+    playlist: (id: string): Promise<{ ok: boolean; items?: Track[]; error?: string }> => ipcRenderer.invoke('google:playlist', id)
   },
   spotify: {
     status: (): Promise<{ connected: boolean; hasClientId: boolean }> => ipcRenderer.invoke('spotify:status'),

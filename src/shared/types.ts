@@ -39,6 +39,8 @@ export interface Settings {
   musicService: MusicService
   /** Client ID de una app de Spotify (solo si el proyecto no trae uno). */
   spotifyClientId: string
+  googleClientId: string
+  googleClientSecret: string
   /** Clave de la API de datos de YouTube (opcional, se guarda solo en este equipo). */
   youtubeApiKey: string
 }
