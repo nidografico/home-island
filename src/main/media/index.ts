@@ -27,6 +27,15 @@ export function createProvider(): MediaProvider {
 
 const artCache = new Map<string, string | null>()
 
+/** "Canción, Artista - Video Oficial" -> "Canción, Artista" */
+export function cleanTitle(t: string): string {
+  return t
+    .replace(/[([](?:official|oficial|video|lyric|letra|audio|hd|4k|visualizer|music video)[^)\]]*[)\]]/gi, '')
+    .replace(/\s+[-|–]\s+(?:video|official|oficial|lyric|letra|audio)[^-|–]*$/i, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
 /** Busca carátula en iTunes cuando la app no la entrega (p. ej. Música de Apple). */
 export async function fillArtwork(np: NowPlaying): Promise<NowPlaying> {
   if (np.artwork || !np.title) return np
@@ -34,7 +43,8 @@ export async function fillArtwork(np: NowPlaying): Promise<NowPlaying> {
   if (!artCache.has(key)) {
     artCache.set(key, null)
     try {
-      const [hit] = await searchOnline(`${np.artist} ${np.title}`, 1)
+      const q = np.source === 'system' ? cleanTitle(np.title) : `${np.artist} ${np.title}`
+      const [hit] = await searchOnline(q, 1)
       artCache.set(key, hit?.artwork ?? null)
     } catch {
       artCache.delete(key)

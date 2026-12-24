@@ -21,7 +21,7 @@
 
 - **🏝️ Isla en la parte superior de la pantalla.** Pasa el cursor para abrirla y retíralo para cerrarla. En las Mac con notch se funde con él, y en Windows flota en la parte superior central.
 - **🎧 Música.** Muestra la canción que suena, con carátula, progreso y controles (anterior, reproducir/pausa, siguiente y adelantar o retroceder).
-  - En **macOS** controla Spotify y Música (Apple Music).
+  - En **macOS** controla Spotify y Música (Apple Music), y también YouTube y otros sitios en Safari, Chrome, Edge o Firefox, además de cualquier app que aparezca en "Reproduciendo ahora".
   - En **Windows** controla cualquier app que use los controles multimedia del sistema: Spotify, Chrome, Edge, el Reproductor multimedia y otras.
 - **🔎 Búsqueda de canciones.**
   - *Mi música*: busca en tus carpetas de música y reproduce los archivos dentro de la isla.

@@ -4,6 +4,7 @@ import { homedir } from 'os'
 import { join } from 'path'
 import type { MediaCommand, NowPlaying } from '../../shared/types'
 import type { MediaProvider } from './index'
+import { MacNowPlayingBridge } from './nowplaying-mac'
 
 const SEP = '§§'
 
@@ -53,8 +54,35 @@ export class MacMediaProvider implements MediaProvider {
   automationDenied = false
   automationGranted = false
   private lastApp: 'Spotify' | 'Music' | null = null
+  private lastSource: 'apps' | 'system' = 'apps'
+  private bridge = new MacNowPlayingBridge()
 
+  /**
+   * Primero el "Reproduciendo ahora" del sistema (YouTube, navegadores, cualquier app).
+   * Si lo que suena es Spotify o Música, se usa AppleScript, que además da la carátula.
+   */
   async get(): Promise<NowPlaying | null> {
+    const sys = await this.bridge.get()
+    const sysIsApp = !!sys?.bundle && /spotify|com\.apple\.music/i.test(sys.bundle)
+    if (sys && !sysIsApp) {
+      this.lastSource = 'system'
+      const { bundle: _b, ...np } = sys
+      return np
+    }
+    const fromApps = await this.getFromApps()
+    if (fromApps) {
+      this.lastSource = 'apps'
+      return fromApps
+    }
+    if (sys) {
+      this.lastSource = 'system'
+      const { bundle: _b, ...np } = sys
+      return np
+    }
+    return null
+  }
+
+  private async getFromApps(): Promise<NowPlaying | null> {
     let out: string
     try {
       out = await run(QUERY)
@@ -86,6 +114,7 @@ export class MacMediaProvider implements MediaProvider {
   }
 
   async command(cmd: MediaCommand, arg?: number): Promise<void> {
+    if (this.lastSource === 'system') return this.bridge.command(cmd, arg)
     const target = this.lastApp ?? 'Music'
     const verb =
       cmd === 'toggle' ? 'playpause' :
@@ -123,5 +152,7 @@ export class MacMediaProvider implements MediaProvider {
     return ok
   }
 
-  dispose(): void {}
+  dispose(): void {
+    this.bridge.dispose()
+  }
 }
