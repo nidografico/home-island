@@ -48,6 +48,10 @@ export default function App() {
   const player = usePlayer()
   const cur = useCurrent(np, player)
   const lyr = useLyrics(cur)
+  // La pestaña Letra solo aparece cuando la canción tiene letra (o se está buscando).
+  const hasLyrics =
+    !!lyr.lyrics && !lyr.lyrics.instrumental && ((lyr.lyrics.synced?.length ?? 0) > 0 || !!lyr.lyrics.plain)
+  const showLyrics = hasLyrics || lyr.loading
   // Cola de notificaciones: se muestran de una en una y luego vuelve la música.
   const [notifs, setNotifs] = useState<IslandNotification[]>([])
   const notif = notifs[0]
@@ -90,6 +94,11 @@ export default function App() {
       clearInterval(t)
     }
   }, [])
+
+  // Si estás en Letra y la canción no tiene letra, vuelve a Música.
+  useEffect(() => {
+    if (tab === 'lyrics' && !showLyrics) setTab('music')
+  }, [tab, showLyrics])
 
   // Abrir al pasar el cursor; cerrar con retraso al salir.
   useEffect(() => {
@@ -321,6 +330,7 @@ export default function App() {
             ) : (
               <>
                 {(() => {
+                  const visibleTabs = TABS.filter((t) => t.id !== 'lyrics' || showLyrics)
                   const tabBtn = (t: (typeof TABS)[number]) => (
                     <button key={t.id} className={cx('tab', tab === t.id && 'on')} onClick={() => setTab(t.id)} title={t.label}>
                       {t.icon}
@@ -345,10 +355,10 @@ export default function App() {
                   if (place.notch && place.centered) {
                     return (
                       <header className="tabs split" onMouseDown={beginDrag} title="Arrastra un espacio vacío para mover la isla">
-                        <div className="tabs-side">{TABS.slice(0, 3).map(tabBtn)}</div>
+                        <div className="tabs-side">{visibleTabs.slice(0, 3).map(tabBtn)}</div>
                         <span className="notch-gap" />
                         <div className="tabs-side right">
-                          {TABS.slice(3).map(tabBtn)}
+                          {visibleTabs.slice(3).map(tabBtn)}
                           {pinBtn}
                         </div>
                       </header>
@@ -356,7 +366,7 @@ export default function App() {
                   }
                   return (
                     <header className="tabs" onMouseDown={beginDrag} title="Arrastra un espacio vacío para mover la isla">
-                      {TABS.map(tabBtn)}
+                      {visibleTabs.map(tabBtn)}
                       <span className="pill-spacer" />
                       {pinBtn}
                     </header>

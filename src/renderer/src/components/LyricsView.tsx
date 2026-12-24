@@ -9,12 +9,12 @@ export function LyricsView({ cur, player, state }: { cur: Current | null; player
   const list = useRef<HTMLDivElement>(null)
   const { lyrics, loading, active } = state
 
-  // Mantiene la línea activa en el centro.
+  // Mantiene la línea que suena cerca de la parte de arriba, para leer las que vienen debajo.
   useEffect(() => {
     const box = list.current
     const el = box?.querySelector<HTMLElement>(`[data-i="${active}"]`)
-    if (!box || !el) return
-    box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' })
+    if (!box || !el || active < 0) return
+    box.scrollTo({ top: Math.max(0, el.offsetTop - 56), behavior: 'smooth' })
   }, [active])
 
   if (!cur) return <div className="hint lyr-hint">Reproduce una canción para ver su letra aquí.</div>
