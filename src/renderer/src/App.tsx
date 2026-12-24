@@ -396,7 +396,6 @@ export default function App() {
                       player={player}
                       service={settings.musicService}
                       initialQuery={searchQuery}
-                      onConfigure={() => setTab('settings')}
                     />}
                   {tab === 'folders' && <FoldersView settings={settings} update={update} player={player} dragging={dragging} />}
                   {tab === 'settings' && (

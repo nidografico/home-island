@@ -18,9 +18,6 @@ import { diag } from './diag'
 import { makeStationary } from './mac-window'
 import { readNotch, type NotchGeometry } from './display-mac'
 import { YouTubeMusicView } from './youtube'
-import * as spotify from './spotify'
-import * as google from './google'
-import { openSystemBrowser, SERVICE_LOGIN } from './browser'
 import type { Track } from '../shared/types'
 
 const WIN_W = 760
@@ -297,7 +294,8 @@ app.whenReady().then(() => {
   const system = createProvider()
   const mac = system instanceof MacMediaProvider ? system : null
   const youtube = new YouTubeMusicView(() => win)
-  const spotifyId = () => getSettings().spotifyClientId || spotify.DEFAULT_SPOTIFY_CLIENT_ID
+  youtube.setBlockAds(getSettings().blockAds)
+  onSettingsChange((st) => youtube.setBlockAds(st.blockAds))
   // El reproductor de YouTube de la isla tiene prioridad sobre lo que suene en el sistema.
   const provider = {
     get: async () => (await youtube.get()) ?? system.get(),
@@ -319,14 +317,8 @@ app.whenReady().then(() => {
   applyMirror(getSettings())
   onSettingsChange(applyMirror)
 
-  const poller = new MediaPoller(provider, (np, changed) => {
+  const poller = new MediaPoller(provider, (np) => {
     win?.webContents.send('media:update', np)
-    if (changed && np.playing && getSettings().notifyOnTrackChange) {
-      notifyIsland({
-        id: `track:${Date.now()}`, appId: 'music', appName: np.app ?? 'Música', icon: np.artwork,
-        title: np.title, body: [np.artist, np.album].filter(Boolean).join(' — ')
-      })
-    }
   })
   poller.start()
 
@@ -384,61 +376,6 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('youtube:search', (_e, q: string) => youtube.search(q))
   ipcMain.handle('youtube:back', () => youtube.back())
-  ipcMain.handle('youtube:signIn', () => youtube.signIn())
-  ipcMain.handle('youtube:accountStatus', async () => ({ signedIn: await youtube.isSignedIn() }))
-  ipcMain.handle('youtube:signOut', () => youtube.signOut())
-  const googleCreds = (): google.GoogleCreds => {
-    const s = getSettings()
-    return s.googleClientId
-      ? { id: s.googleClientId, secret: s.googleClientSecret }
-      : { id: google.DEFAULT_GOOGLE_CLIENT_ID, secret: google.DEFAULT_GOOGLE_CLIENT_SECRET }
-  }
-  ipcMain.handle('google:status', () => ({ ...google.account(), hasClientId: !!googleCreds().id }))
-  ipcMain.handle('google:connect', async () => {
-    try {
-      return { ok: await google.connect(googleCreds()) }
-    } catch (e) {
-      return { ok: false, error: (e as Error).message }
-    }
-  })
-  ipcMain.handle('service:openWeb', (_e, service: string) => SERVICE_LOGIN[service] && openSystemBrowser(SERVICE_LOGIN[service]))
-  ipcMain.handle('google:disconnect', () => google.disconnect())
-  ipcMain.handle('google:playlists', async () => {
-    try {
-      return { ok: true, items: await google.playlists(googleCreds()) }
-    } catch (e) {
-      return { ok: false, error: (e as Error).message }
-    }
-  })
-  ipcMain.handle('google:playlist', async (_e, id: string) => {
-    try {
-      return { ok: true, items: await google.playlistItems(googleCreds(), id) }
-    } catch (e) {
-      return { ok: false, error: (e as Error).message }
-    }
-  })
-
-  ipcMain.handle('spotify:status', () => ({ connected: spotify.isConnected(), hasClientId: !!spotifyId() }))
-  ipcMain.handle('spotify:connect', async () => {
-    try {
-      return { ok: await spotify.connect(spotifyId()) }
-    } catch (e) {
-      return { ok: false, error: (e as Error).message }
-    }
-  })
-  ipcMain.handle('spotify:disconnect', () => spotify.disconnect())
-  ipcMain.handle('spotify:search', async (_e, q: string) => {
-    try {
-      return { ok: true, items: await spotify.search(spotifyId(), q) }
-    } catch (e) {
-      return { ok: false, error: (e as Error).message }
-    }
-  })
-  ipcMain.handle('spotify:play', async (_e, uri: string) => {
-    youtube.pause()
-    await spotify.play(spotifyId(), uri)
-    setTimeout(() => poller.tick(), 1200)
-  })
   ipcMain.handle('youtube:home', () => youtube.home())
   ipcMain.handle('youtube:pause', () => youtube.pause())
   ipcMain.on('youtube:host', (_e, rect: IslandRect | null) => youtube.setHost(rect))

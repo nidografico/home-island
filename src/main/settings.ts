@@ -5,7 +5,6 @@ import type { Settings } from '../shared/types'
 
 const defaults = (): Settings => ({
   firstRun: true,
-  notifyOnTrackChange: false,
   launchAtLogin: false,
   autoUpdate: true,
   musicFolders: [app.getPath('music')],
@@ -17,10 +16,8 @@ const defaults = (): Settings => ({
   lyricsInPill: false,
   youtubeApiKey: '',
   mirrorNotifications: true,
+  blockAds: true,
   musicService: 'ytmusic',
-  spotifyClientId: '',
-  googleClientId: '',
-  googleClientSecret: '',
   shortcuts: [app.getPath('downloads'), app.getPath('desktop'), app.getPath('documents')]
 })
 
@@ -35,6 +32,8 @@ export function getSettings(): Settings {
     cache = { ...defaults(), ...saved }
     if (!saved.shortcuts && Array.isArray(saved.pinnedFolders)) cache!.shortcuts = saved.pinnedFolders
     if (saved.collapseDelay === 450) cache!.collapseDelay = 800
+    // Spotify dejó de ser un servicio (requería inicio de sesión): se pasa a YouTube Music.
+    if (saved.musicService === 'spotify') cache!.musicService = 'ytmusic'
     // Versiones anteriores podían moverla sin querer: vuelve al notch y queda fija.
     if (saved.lockPosition === undefined) {
       cache!.islandPos = null

@@ -17,7 +17,6 @@ export type MediaCommand = 'toggle' | 'next' | 'prev' | 'seek'
 export interface Settings {
   /** Mientras sea true, la isla abre en modo config (asistente de permisos). */
   firstRun: boolean
-  notifyOnTrackChange: boolean
   launchAtLogin: boolean
   autoUpdate: boolean
   musicFolders: string[]
@@ -35,17 +34,15 @@ export interface Settings {
   shortcuts: string[]
   /** Mostrar en la isla las notificaciones de las demás apps. */
   mirrorNotifications: boolean
+  blockAds: boolean
   /** Servicio de música que eligió la persona en el modo config. */
   musicService: MusicService
   /** Client ID de una app de Spotify (solo si el proyecto no trae uno). */
-  spotifyClientId: string
-  googleClientId: string
-  googleClientSecret: string
   /** Clave de la API de datos de YouTube (opcional, se guarda solo en este equipo). */
   youtubeApiKey: string
 }
 
-export type MusicService = 'ytmusic' | 'spotify' | 'apple' | 'none'
+export type MusicService = 'ytmusic' | 'apple' | 'none'
 
 export interface Placement {
   /** Pegada al borde superior de la pantalla. */
@@ -78,7 +75,7 @@ export interface FileEntry {
 
 export interface Track {
   id: string
-  kind: 'local' | 'online' | 'youtube' | 'spotify'
+  kind: 'local' | 'online' | 'youtube'
   title: string
   artist: string
   album: string

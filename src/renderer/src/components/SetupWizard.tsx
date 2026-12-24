@@ -67,7 +67,6 @@ export function SetupWizard({ settings, update, addMusicFolder, onDone }: Props)
         {step === 3 && (
           <div className="prefs">
             <Toggle label="Abrir Home Island al iniciar sesión" value={settings.launchAtLogin} onChange={(v) => update({ launchAtLogin: v })} />
-            <Toggle label="Notificar cuando cambie la canción" value={settings.notifyOnTrackChange} onChange={(v) => update({ notifyOnTrackChange: v })} />
             <Toggle label="Buscar actualizaciones en GitHub automáticamente" value={settings.autoUpdate} onChange={(v) => update({ autoUpdate: v })} />
           </div>
         )}

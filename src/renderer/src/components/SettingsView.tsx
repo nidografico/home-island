@@ -76,9 +76,9 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
         <h4>General</h4>
         <div className="prefs">
           <Toggle label="Abrir al iniciar sesión" value={settings.launchAtLogin} onChange={(v) => update({ launchAtLogin: v })} />
+          <Toggle label="Bloquear anuncios en YouTube Music (lo mejor posible)" value={settings.blockAds} onChange={(v) => update({ blockAds: v })} />
           <Toggle label="En la isla cerrada, mostrar la letra en lugar del título" value={settings.lyricsInPill} onChange={(v) => update({ lyricsInPill: v })} />
           <Toggle label="Mostrar en la isla las notificaciones de otras apps" value={settings.mirrorNotifications} onChange={(v) => update({ mirrorNotifications: v })} />
-          <Toggle label="Notificar cambios de canción" value={settings.notifyOnTrackChange} onChange={(v) => update({ notifyOnTrackChange: v })} />
           <Toggle label="Actualizar automáticamente desde GitHub" value={settings.autoUpdate} onChange={(v) => update({ autoUpdate: v })} />
           <label className="toggle">
             <span>Tiempo antes de cerrar la isla</span>

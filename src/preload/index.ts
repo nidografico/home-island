@@ -44,30 +44,9 @@ const api = {
     play: (track: Track) => ipcRenderer.invoke('youtube:play', track),
     search: (q: string) => ipcRenderer.invoke('youtube:search', q),
     back: () => ipcRenderer.invoke('youtube:back'),
-    signIn: () => ipcRenderer.invoke('youtube:signIn'),
-    accountStatus: (): Promise<{ signedIn: boolean }> => ipcRenderer.invoke('youtube:accountStatus'),
-    signOut: () => ipcRenderer.invoke('youtube:signOut'),
     home: () => ipcRenderer.invoke('youtube:home'),
     pause: () => ipcRenderer.invoke('youtube:pause'),
     setHost: (rect: IslandRect | null) => ipcRenderer.send('youtube:host', rect)
-  },
-  service: {
-    openWeb: (service: 'ytmusic' | 'spotify') => ipcRenderer.invoke('service:openWeb', service)
-  },
-  google: {
-    status: (): Promise<{ connected: boolean; hasClientId: boolean; name?: string; picture?: string }> => ipcRenderer.invoke('google:status'),
-    connect: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('google:connect'),
-    disconnect: () => ipcRenderer.invoke('google:disconnect'),
-    playlists: (): Promise<{ ok: boolean; items?: Array<{ id: string; title: string; count: number; artwork?: string }>; error?: string }> =>
-      ipcRenderer.invoke('google:playlists'),
-    playlist: (id: string): Promise<{ ok: boolean; items?: Track[]; error?: string }> => ipcRenderer.invoke('google:playlist', id)
-  },
-  spotify: {
-    status: (): Promise<{ connected: boolean; hasClientId: boolean }> => ipcRenderer.invoke('spotify:status'),
-    connect: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('spotify:connect'),
-    disconnect: () => ipcRenderer.invoke('spotify:disconnect'),
-    search: (q: string): Promise<{ ok: boolean; items?: Track[]; error?: string }> => ipcRenderer.invoke('spotify:search', q),
-    play: (uri: string) => ipcRenderer.invoke('spotify:play', uri)
   },
   search: {
     local: (q: string): Promise<Track[]> => ipcRenderer.invoke('search:local', q),

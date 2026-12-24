@@ -1,5 +1,34 @@
-import { BrowserWindow, shell, WebContentsView } from 'electron'
+import { BrowserWindow, session, shell, WebContentsView } from 'electron'
 import type { MediaCommand, NowPlaying, Track } from '../shared/types'
+
+// Bloqueo de anuncios: dominios de publicidad y rastreo que no hacen falta para la música.
+// Es "lo mejor posible": YouTube cambia a menudo, así que puede no quitar todos los anuncios.
+const AD_HOSTS = [
+  '*://*.doubleclick.net/*',
+  '*://*.googlesyndication.com/*',
+  '*://*.googleadservices.com/*',
+  '*://*.google-analytics.com/*',
+  '*://*.youtube.com/pagead/*',
+  '*://*.youtube.com/ptracking*',
+  '*://*.youtube.com/api/stats/ads*',
+  '*://*.youtube.com/get_midroll_info*',
+  '*://*.google.com/pagead/*'
+]
+
+// Salta y silencia cualquier anuncio que igual aparezca en el reproductor.
+const AD_SKIP = `
+(() => {
+  if (window.__hiAdSkip) return; window.__hiAdSkip = true
+  const tick = () => {
+    const v = document.querySelector('video')
+    const p = document.querySelector('#movie_player, .html5-video-player, ytmusic-player')
+    const ad = p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting'))
+    if (v && ad) { try { v.muted = true; v.currentTime = isFinite(v.duration) ? v.duration : 9e9; v.play() } catch (e) {} }
+    document.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button')?.click()
+  }
+  setInterval(tick, 300)
+})()
+`
 
 // YouTube Music dentro de la isla: la web de YouTube Music vive en una vista incrustada
 // en la propia ventana de la isla. Se busca, se elige y se escucha ahí mismo (solo música),
@@ -24,8 +53,10 @@ const KEEP_PLAYING = `
 
 // La isla ya tiene su propio buscador: se ocultan la barra superior y el menú lateral de YouTube Music.
 const SIMPLE_CSS = `
-  ytmusic-nav-bar, #nav-bar-background, #nav-bar-divider, #guide-wrapper, #mini-guide, #mini-guide-background,
+  #nav-bar-background, #nav-bar-divider, #guide-wrapper, #mini-guide, #mini-guide-background,
   ytmusic-guide-renderer, tp-yt-app-drawer#guide { display: none !important; }
+  /* La barra de YouTube se saca de la vista, pero sigue existiendo para poder buscar desde su propio buscador. */
+  ytmusic-nav-bar { position: fixed !important; top: -200px !important; left: 0 !important; height: 0 !important; opacity: 0 !important; pointer-events: none !important; }
   ytmusic-app-layout { --ytmusic-nav-bar-height: 0px !important; }
   ytmusic-app-layout > [slot="content"], #content.ytmusic-app, ytmusic-browse-response, ytmusic-search-page { margin-left: 0 !important; padding-left: 0 !important; }
   ytmusic-app-layout #layout, ytmusic-app #layout { padding-left: 0 !important; margin-left: 0 !important; }
@@ -46,7 +77,17 @@ export class YouTubeMusicView {
   private view: WebContentsView | null = null
   private visible = false
 
+  private blockAds = true
+
   constructor(private host: () => BrowserWindow | null) {}
+
+  /** Activa o desactiva el bloqueo de anuncios (se aplica a la sesión del reproductor). */
+  setBlockAds(on: boolean): void {
+    this.blockAds = on
+    const ses = session.fromPartition('persist:ytmusic')
+    if (on) ses.webRequest.onBeforeRequest({ urls: AD_HOSTS }, (_d, cb) => cb({ cancel: true }))
+    else ses.webRequest.onBeforeRequest(null)
+  }
 
   get started(): boolean {
     return !!this.view
@@ -62,8 +103,10 @@ export class YouTubeMusicView {
     wc.setUserAgent(UA)
     view.setBorderRadius?.(14)
     view.setBackgroundColor('#000000')
+    this.setBlockAds(this.blockAds)
     wc.on('dom-ready', () => {
       wc.executeJavaScript(KEEP_PLAYING).catch(() => {})
+      if (this.blockAds) wc.executeJavaScript(AD_SKIP).catch(() => {})
       if (wc.getURL().startsWith(HOME)) wc.insertCSS(SIMPLE_CSS).catch(() => {})
     })
     wc.setWindowOpenHandler(({ url }) => {
@@ -100,7 +143,31 @@ export class YouTubeMusicView {
 
   search(query: string): void {
     const view = this.ensure()
-    view.webContents.loadURL(query.trim() ? `${HOME}search?q=${encodeURIComponent(query)}` : HOME)
+    const wc = view.webContents
+    const q = query.trim()
+    // Si la página aún no está en YouTube Music, se carga (primera vez).
+    if (!wc.getURL().startsWith(HOME)) {
+      wc.loadURL(q ? `${HOME}search?q=${encodeURIComponent(q)}` : HOME)
+      return
+    }
+    // Ya cargada: se usa su propio buscador para navegar DENTRO de la app (SPA),
+    // así la canción que suena no se corta y la pantalla pasa a los resultados.
+    wc.executeJavaScript(`
+      (() => {
+        const q = ${JSON.stringify(q)}
+        const box = document.querySelector('ytmusic-search-box')
+        const input = box && box.querySelector('input')
+        if (!input) { location.assign(q ? '/search?q=' + encodeURIComponent(q) : '/'); return }
+        if (!q) { location.assign('/'); return }
+        input.focus()
+        const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+        set.call(input, q)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        for (const type of ['keydown', 'keypress', 'keyup']) {
+          input.dispatchEvent(new KeyboardEvent(type, { bubbles: true, cancelable: true, key: 'Enter', code: 'Enter', keyCode: 13, which: 13 }))
+        }
+      })()
+    `).catch(() => wc.loadURL(q ? `${HOME}search?q=${encodeURIComponent(q)}` : HOME))
   }
 
   play(track: Track): void {
@@ -117,35 +184,6 @@ export class YouTubeMusicView {
 
   home(): void {
     this.ensure().webContents.loadURL(HOME)
-  }
-
-  /**
-   * Inicia sesión con tu cuenta dentro del propio reproductor de la isla.
-   * La sesión se guarda en la isla (partición permanente), así la música suena
-   * desde tu cuenta —sin anuncios si tienes Premium— sin pasar por el navegador.
-   */
-  signIn(): void {
-    this.ensure().webContents.loadURL(`https://accounts.google.com/ServiceLogin?service=youtube&continue=${encodeURIComponent(HOME)}`)
-  }
-
-  /** Cierra la sesión: borra las cookies de la cuenta guardadas en la isla y recarga. */
-  async signOut(): Promise<void> {
-    const wc = this.view?.webContents
-    if (!wc) return
-    await wc.session.clearStorageData({ storages: ['cookies'] }).catch(() => {})
-    wc.loadURL(HOME)
-  }
-
-  /** true si hay una cuenta iniciada en el reproductor (aparece el avatar y no el enlace de entrar). */
-  async isSignedIn(): Promise<boolean> {
-    const r = await this.js<boolean>(
-      `(() => {
-        const avatar = document.querySelector('tp-yt-paper-icon-button#avatar-btn, #avatar-btn, img.ytmusic-nav-bar-renderer, ytmusic-settings-button')
-        const signIn = document.querySelector('a[href*="accounts.google"], ytmusic-nav-bar a[aria-label], tp-yt-paper-button[aria-label*="Iniciar"], tp-yt-paper-button[aria-label*="Sign in"]')
-        return !!avatar || !signIn
-      })()`
-    )
-    return !!r
   }
 
   private js<T>(code: string): Promise<T | null> {
