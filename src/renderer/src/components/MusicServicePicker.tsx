@@ -3,6 +3,8 @@ import type { MusicService, Settings } from '../../../shared/types'
 import { cx } from '../util'
 import { Check } from './Icons'
 
+const NOT_READY = 'La conexión con cuenta llegará en una próxima versión. Mientras tanto puedes buscar y escuchar igual.'
+
 const SERVICES: Array<{ id: MusicService; name: string; desc: string; mac?: boolean }> = [
   { id: 'ytmusic', name: 'YouTube Music', desc: 'Gratis. Busca y escucha dentro de la isla, solo música.' },
   { id: 'spotify', name: 'Spotify', desc: 'Conecta tu cuenta en el navegador. Buscas aquí y suena en Spotify.' },
@@ -14,7 +16,6 @@ export function MusicServicePicker({ settings, update, platform }: { settings: S
   const [sp, setSp] = useState<{ connected: boolean; hasClientId: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [clientId, setClientId] = useState(settings.spotifyClientId)
 
   const refresh = () => window.island.spotify.status().then(setSp)
   useEffect(() => {
@@ -30,11 +31,21 @@ export function MusicServicePicker({ settings, update, platform }: { settings: S
     refresh()
   }
 
+  // Al elegir un servicio con cuenta se abre de una vez el navegador para conectarla.
+  const [auto, setAuto] = useState<MusicService | null>(null)
+  const choose = async (id: MusicService) => {
+    update({ musicService: id })
+    if (id === 'spotify') {
+      const s = await window.island.spotify.status()
+      if (s.hasClientId && !s.connected) connect()
+    } else if (id === 'ytmusic') setAuto('ytmusic')
+  }
+
   return (
     <div className="services">
       <div className="service-grid">
         {SERVICES.filter((s) => !s.mac || platform === 'darwin').map((s) => (
-          <button key={s.id} className={cx('service', settings.musicService === s.id && 'on', `svc-${s.id}`)} onClick={() => update({ musicService: s.id })}>
+          <button key={s.id} className={cx('service', settings.musicService === s.id && 'on', `svc-${s.id}`)} onClick={() => choose(s.id)}>
             <span className="service-dot">{settings.musicService === s.id && <Check width={12} height={12} />}</span>
             <strong>{s.name}</strong>
             <span>{s.desc}</span>
@@ -45,17 +56,7 @@ export function MusicServicePicker({ settings, update, platform }: { settings: S
       {settings.musicService === 'spotify' && sp && (
         <div className="service-detail">
           {!sp.hasClientId ? (
-            <>
-              <span>
-                Para conectar Spotify hace falta el <b>Client ID</b> de una app de Spotify (una sola vez). Créala en el panel de
-                desarrolladores con la Redirect URI <code>http://127.0.0.1:43821/callback</code> y pega aquí su Client ID.
-              </span>
-              <div className="yt-key">
-                <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="Client ID de Spotify" spellCheck={false} />
-                <button className="btn sm" disabled={!clientId.trim()} onClick={() => update({ spotifyClientId: clientId.trim() })}>Guardar</button>
-                <button className="btn sm ghost" onClick={() => window.island.app.openUrl('https://developer.spotify.com/dashboard')}>Abrir panel</button>
-              </div>
-            </>
+            <span className="dim">{NOT_READY}</span>
           ) : sp.connected ? (
             <div className="service-row">
               <span className="badge b-granted"><Check width={11} height={11} /> Spotify conectado</span>
@@ -63,7 +64,7 @@ export function MusicServicePicker({ settings, update, platform }: { settings: S
             </div>
           ) : (
             <div className="service-row">
-              <span>Se abrirá tu navegador para que inicies sesión en Spotify y des acceso a Home Island.</span>
+              <span>Se abrirá tu navegador para que entres con tu cuenta de Spotify.</span>
               <button className="btn sm primary" disabled={busy} onClick={connect}>{busy ? 'Esperando al navegador…' : 'Conectar con Spotify'}</button>
             </div>
           )}
@@ -71,17 +72,15 @@ export function MusicServicePicker({ settings, update, platform }: { settings: S
         </div>
       )}
 
-      {settings.musicService === 'ytmusic' && <YouTubeAccount settings={settings} update={update} />}
+      {settings.musicService === 'ytmusic' && <YouTubeAccount settings={settings} autoConnect={auto === 'ytmusic'} onAutoDone={() => setAuto(null)} />}
     </div>
   )
 }
 
-function YouTubeAccount({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => void }) {
+function YouTubeAccount({ settings, autoConnect, onAutoDone }: { settings: Settings; autoConnect: boolean; onAutoDone: () => void }) {
   const [acc, setAcc] = useState<{ connected: boolean; hasClientId: boolean; name?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [id, setId] = useState(settings.googleClientId)
-  const [secret, setSecret] = useState(settings.googleClientSecret)
   const refresh = () => window.island.google.status().then(setAcc)
   useEffect(() => {
     refresh()
@@ -96,23 +95,18 @@ function YouTubeAccount({ settings, update }: { settings: Settings; update: (p: 
     refresh()
   }
 
+  useEffect(() => {
+    if (!autoConnect || !acc) return
+    onAutoDone()
+    if (acc.hasClientId && !acc.connected && !busy) connect()
+  }, [autoConnect, acc])
+
   if (!acc) return null
   return (
     <div className="service-detail">
       <span className="dim">Buscar y escuchar funciona sin cuenta. Con tu cuenta ves tus listas y tus «me gusta» en la isla.</span>
       {!acc.hasClientId ? (
-        <>
-          <span>
-            Para iniciar sesión hace falta un cliente OAuth de Google (una sola vez): en Google Cloud activa la <b>YouTube Data API v3</b>,
-            crea unas credenciales de tipo <b>App de escritorio</b> y pega aquí su ID y su secreto.
-          </span>
-          <div className="yt-key">
-            <input value={id} onChange={(e) => setId(e.target.value)} placeholder="ID de cliente" spellCheck={false} />
-            <input value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Secreto del cliente" spellCheck={false} />
-            <button className="btn sm" disabled={!id.trim()} onClick={() => update({ googleClientId: id.trim(), googleClientSecret: secret.trim() })}>Guardar</button>
-            <button className="btn sm ghost" onClick={() => window.island.app.openUrl('https://console.cloud.google.com/apis/credentials')}>Abrir Google Cloud</button>
-          </div>
-        </>
+        <span className="dim">{NOT_READY}</span>
       ) : acc.connected ? (
         <div className="service-row">
           <span className="badge b-granted"><Check width={11} height={11} /> Conectado{acc.name ? ` como ${acc.name}` : ''}</span>
@@ -120,7 +114,7 @@ function YouTubeAccount({ settings, update }: { settings: Settings; update: (p: 
         </div>
       ) : (
         <div className="service-row">
-          <span>Se abrirá tu navegador predeterminado para que inicies sesión con Google y des acceso a Home Island.</span>
+          <span>Se abrirá tu navegador para que entres con tu cuenta de Google.</span>
           <button className="btn sm primary" disabled={busy} onClick={connect}>{busy ? 'Esperando al navegador…' : 'Iniciar sesión'}</button>
         </div>
       )}
