@@ -113,6 +113,19 @@ function startHoverWatcher(): void {
   }, 40)
 }
 
+/** Menú compartido: icono de la barra de menús/bandeja y clic derecho sobre la isla. */
+function buildMenu(): Menu {
+  return Menu.buildFromTemplate([
+    { label: 'Abrir ajustes', click: () => win?.webContents.send('island:open', 'settings') },
+    { label: 'Modo config (permisos)', click: () => { setSettings({ firstRun: true }); win?.webContents.send('island:open', 'setup') } },
+    { label: 'Buscar actualizaciones', click: () => checkForUpdates() },
+    { type: 'separator' },
+    { label: `Home Island ${app.getVersion()}`, enabled: false },
+    { label: 'Reiniciar', click: () => { app.relaunch(); app.quit() } },
+    { label: 'Salir de Home Island', accelerator: isMac ? 'Cmd+Q' : undefined, click: () => app.quit() }
+  ])
+}
+
 function createTray(): void {
   const img = isMac
     ? nativeImage.createFromPath(resource('trayTemplate.png'))
@@ -120,15 +133,7 @@ function createTray(): void {
   if (isMac) img.setTemplateImage(true)
   tray = new Tray(img)
   tray.setToolTip('Home Island')
-  const menu = Menu.buildFromTemplate([
-    { label: 'Abrir ajustes', click: () => win?.webContents.send('island:open', 'settings') },
-    { label: 'Modo config (permisos)', click: () => { setSettings({ firstRun: true }); win?.webContents.send('island:open', 'setup') } },
-    { label: 'Buscar actualizaciones', click: () => checkForUpdates() },
-    { type: 'separator' },
-    { label: `Home Island ${app.getVersion()}`, enabled: false },
-    { label: 'Salir', role: 'quit' }
-  ])
-  tray.setContextMenu(menu)
+  tray.setContextMenu(buildMenu())
   tray.on('click', () => { if (!isMac) win?.webContents.send('island:open', 'music') })
 }
 
@@ -182,6 +187,11 @@ app.whenReady().then(() => {
     if (on) win?.focus()
   })
   ipcMain.on('island:focus', () => win?.focus())
+  ipcMain.on('island:menu', () => {
+    if (!win) return
+    dialogOpen = true
+    buildMenu().popup({ window: win, callback: () => { dialogOpen = false } })
+  })
 
   ipcMain.handle('media:get', () => poller.current)
   ipcMain.handle('media:command', (_e, cmd: MediaCommand, arg?: number) => poller.command(cmd, arg))

@@ -29,7 +29,8 @@
 - **📁 Carpetas y estante.**
   - Arrastra archivos a la isla para guardarlos en el estante, y arrástralos de vuelta a cualquier app.
   - Explora tus carpetas favoritas, abre archivos y reproduce audio desde la propia isla.
-- **⚙️ Modo config.** Al abrirla por primera vez, un asistente pide los permisos necesarios: notificaciones, control de música (Automatización en macOS) y carpetas de música. Puedes volver a abrirlo desde **Ajustes** o desde el icono de la barra de menús o de la bandeja.
+- **⚙️ Modo config.** Al abrirla por primera vez, un asistente pide los permisos necesarios: notificaciones, control de música (Automatización en macOS) y carpetas de música. Puedes volver a abrirlo desde **Ajustes**, con clic derecho sobre la isla o desde el icono de la barra de menús o de la bandeja.
+- **🖱️ Clic derecho sobre la isla.** Abre el menú con Ajustes, Modo config, Buscar actualizaciones, Reiniciar y **Salir**. También puedes salir con Cmd+Q (Ctrl+Q en Windows) con la isla abierta.
 - **⬆️ Actualizaciones desde GitHub.** La app busca versiones nuevas en GitHub Releases.
 
 ## Instalación

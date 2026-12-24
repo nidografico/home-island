@@ -115,6 +115,7 @@ export default function App() {
     window.addEventListener('drop', drop)
     window.addEventListener('dragover', over)
     const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'q') window.island.app.quit()
       if (e.key === 'Escape' && !setupMode) {
         setEngaged(false)
         setPinned(false)
@@ -159,6 +160,10 @@ export default function App() {
           window.island.island.focus()
         }}
         onFocus={() => setEngaged(true)}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          window.island.island.menu()
+        }}
       >
         {!big && (
           <div className="pill" onClick={() => setExpanded(true)}>
