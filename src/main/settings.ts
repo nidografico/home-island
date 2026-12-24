@@ -13,6 +13,7 @@ const defaults = (): Settings => ({
   shelf: [],
   collapseDelay: 800,
   islandPos: null,
+  lockPosition: true,
   lyricsInPill: true,
   youtubeApiKey: '',
   mirrorNotifications: true,
@@ -30,6 +31,11 @@ export function getSettings(): Settings {
     cache = { ...defaults(), ...saved }
     if (!saved.shortcuts && Array.isArray(saved.pinnedFolders)) cache!.shortcuts = saved.pinnedFolders
     if (saved.collapseDelay === 450) cache!.collapseDelay = 800
+    // Versiones anteriores podían moverla sin querer: vuelve al notch y queda fija.
+    if (saved.lockPosition === undefined) {
+      cache!.islandPos = null
+      cache!.lockPosition = true
+    }
   } catch {
     cache = defaults()
   }

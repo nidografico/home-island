@@ -14,7 +14,8 @@ const on = <T>(channel: string, cb: (v: T) => void) => {
 const api = {
   settings: {
     get: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
-    set: (patch: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('settings:set', patch)
+    set: (patch: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('settings:set', patch),
+    onChange: (cb: (s: Settings) => void) => on('settings:changed', cb)
   },
   island: {
     setRect: (r: IslandRect) => ipcRenderer.send('island:rect', r),

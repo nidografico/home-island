@@ -24,7 +24,7 @@
   - En **macOS** controla Spotify y Música (Apple Music), y también YouTube y otros sitios en Safari, Chrome, Edge o Firefox, además de cualquier app que aparezca en "Reproduciendo ahora".
   - En **Windows** controla cualquier app que use los controles multimedia del sistema: Spotify, Chrome, Edge, el Reproductor multimedia y otras.
 - **🎤 Letra.** La pestaña *Letra* muestra la letra sincronizada (de [LRCLIB](https://lrclib.net)), que avanza con la canción; con un clic en una línea saltas a ese momento. La isla cerrada muestra la línea que se está cantando o el título.
-- **↔️ Mueve la isla.** Arrástrala desde la pastilla o desde un espacio vacío de la barra de pestañas. Si la sueltas cerca del centro superior vuelve a encajar en el notch; también puedes usar *Centrar isla* en el menú del clic derecho.
+- **↔️ Mueve la isla.** Está fija por defecto; actívalo con clic derecho → *Permitir mover la isla* y arrástrala desde la pastilla o desde un espacio vacío de la barra de pestañas. Si la sueltas cerca del centro superior vuelve a encajar en el notch; también puedes usar *Centrar isla* en el menú del clic derecho.
 - **🔎 Búsqueda de canciones.**
   - *Mi música*: busca en tus carpetas de música y reproduce los archivos dentro de la isla.
   - *En línea*: busca en el catálogo de iTunes y escucha vistas previas de 30 s sin abrir otra app.

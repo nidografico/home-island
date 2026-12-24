@@ -25,6 +25,8 @@ export interface Settings {
   shelf: string[]
   /** Milisegundos antes de cerrar la isla al sacar el cursor. */
   collapseDelay: number
+  /** La isla no se puede arrastrar (evita moverla sin querer). */
+  lockPosition: boolean
   /** Posición de la ventana de la isla; null = centrada arriba (en el notch). */
   islandPos: { x: number; y: number } | null
   /** Mostrar la línea de la letra que suena en la isla cerrada. */

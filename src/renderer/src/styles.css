@@ -251,7 +251,7 @@ svg { flex: none; }
 .floating .island { border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
 .floating .island.open { border-radius: 30px; }
 body.moving, body.moving * { cursor: grabbing !important; }
-.pill, .tabs { cursor: grab; }
+.movable .pill, .movable .tabs { cursor: grab; }
 .tabs button { cursor: pointer; }
 
 /* ---------------- Texto en la isla cerrada ---------------- */

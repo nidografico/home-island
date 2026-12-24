@@ -66,19 +66,29 @@ function sendPlacement(): void {
   win?.webContents.send('island:placement', placement())
 }
 
+let expected: { x: number; y: number } | null = null
+
 function position(): void {
   if (!win) return
   const saved = getSettings().islandPos
   const p = saved ? clamp(saved.x, saved.y) : centerTop()
+  expected = { x: p.x, y: p.y }
   win.setBounds({ x: p.x, y: p.y, width: WIN_W, height: WIN_H })
   sendPlacement()
+}
+
+/** Si algo (macOS, el foco) mueve la ventana sin que el usuario la arrastre, vuelve a su sitio. */
+function guardPosition(): void {
+  if (!win || drag || !expected) return
+  const [x, y] = win.getPosition()
+  if (x !== expected.x || y !== expected.y) win.setBounds({ ...expected, width: WIN_W, height: WIN_H })
 }
 
 // ---------- Mover la isla arrastrándola ----------
 let drag: { timer: NodeJS.Timeout; startCursor: Electron.Point; startWin: number[] } | null = null
 
 function dragStart(): void {
-  if (!win || drag) return
+  if (!win || drag || getSettings().lockPosition) return
   forceInteractive = true
   const startCursor = screen.getCursorScreenPoint()
   const startWin = win.getPosition()
@@ -167,6 +177,8 @@ function createWindow(): void {
   position()
 
   win.once('ready-to-show', () => win?.showInactive())
+  win.on('move', () => setTimeout(guardPosition, 0))
+  win.on('focus', () => setTimeout(guardPosition, 0))
   // Clic fuera de la isla (en otra app o el escritorio) = soltarla.
   // macOS a veces quita el foco aunque el cursor siga sobre la isla: en ese caso no se suelta.
   win.on('blur', () => {
@@ -198,6 +210,7 @@ function cursorOverIsland(pad: number): boolean {
 function startHoverWatcher(): void {
   setInterval(() => {
     if (!win || win.isDestroyed()) return
+    guardPosition()
     // Abierta: margen amplio para que rozar el borde no la cierre.
     const inside = cursorOverIsland(islandRect.height > 60 ? 28 : 4)
     if (inside !== hovering) {
@@ -215,6 +228,12 @@ function buildMenu(): Menu {
     { label: 'Modo config (permisos)', click: () => { setSettings({ firstRun: true }); win?.webContents.send('island:open', 'setup') } },
     { label: 'Buscar actualizaciones', click: () => checkForUpdates() },
     { type: 'separator' },
+    {
+      label: 'Permitir mover la isla',
+      type: 'checkbox',
+      checked: !getSettings().lockPosition,
+      click: (item) => setSettings({ lockPosition: !item.checked })
+    },
     { label: 'Centrar isla', enabled: !!getSettings().islandPos, click: () => recenter() },
     { type: 'separator' },
     { label: `Home Island ${app.getVersion()}`, enabled: false },
@@ -256,6 +275,7 @@ app.whenReady().then(() => {
   initUpdater(win!)
   applyLoginItem(getSettings())
   onSettingsChange(applyLoginItem)
+  onSettingsChange((st) => win?.webContents.send('settings:changed', st))
 
   const system = createProvider()
   const mac = system instanceof MacMediaProvider ? system : null

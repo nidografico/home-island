@@ -63,6 +63,7 @@ export default function App() {
       api.island.onHover(setHover),
       api.island.onBlur(() => setEngaged(false)),
       api.island.onPlacement(setPlace),
+      api.settings.onChange(setSettings),
       api.notifications.onNotify((n) => setNotifs((q) => (q.some((x) => x.id === n.id) ? q : [...q, n].slice(-10)))),
       api.island.onOpen((view) => {
         if (view === 'setup') api.settings.get().then(setSettings)
@@ -158,7 +159,7 @@ export default function App() {
     const move = (e: MouseEvent) => {
       const d = dragRef.current
       if (!d || d.started) return
-      if (Math.abs(e.screenX - d.x) + Math.abs(e.screenY - d.y) > 5) {
+      if (Math.abs(e.screenX - d.x) + Math.abs(e.screenY - d.y) > 12) {
         d.started = true
         document.body.classList.add('moving')
         window.island.island.dragStart()
@@ -183,7 +184,7 @@ export default function App() {
   }, [])
 
   const beginDrag = (e: React.MouseEvent) => {
-    if (e.button !== 0) return
+    if (e.button !== 0 || settings?.lockPosition !== false) return
     if ((e.target as HTMLElement).closest('button, input, select, a, [draggable="true"], .bar')) return
     dragRef.current = { x: e.screenX, y: e.screenY, started: false }
   }
@@ -210,7 +211,7 @@ export default function App() {
 
   return (
     <div
-      className={cx('stage', place.notch && place.centered && 'notch', !place.atTop && 'floating')}
+      className={cx('stage', place.notch && place.centered && 'notch', !place.atTop && 'floating', settings.lockPosition === false && 'movable')}
       style={{ ['--bar' as string]: `${place.barHeight}px`, ['--notch-w' as string]: `${place.notchWidth || 210}px` } as React.CSSProperties}
     >
       <div
@@ -244,7 +245,7 @@ export default function App() {
             className="pill"
             onMouseDown={beginDrag}
             onClick={() => !suppressClick.current && setExpanded(true)}
-            title="Arrastra para mover la isla · Clic derecho: menú"
+            title={settings.lockPosition ? 'Clic derecho: menú' : 'Arrastra para mover la isla · Clic derecho: menú'}
           >
             {cur ? (
               <>
