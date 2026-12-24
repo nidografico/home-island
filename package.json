@@ -1,7 +1,7 @@
 {
   "name": "home-island",
   "productName": "Home Island",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Una isla dinámica de código abierto para Windows y macOS: música, carpetas y búsqueda de canciones sin salir de la isla.",
   "main": "./out/main/index.js",
   "author": "Home Island contributors",
@@ -24,7 +24,8 @@
   },
   "dependencies": {
     "bplist-parser": "^0.9.0",
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.5.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

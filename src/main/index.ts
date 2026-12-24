@@ -15,6 +15,7 @@ import type { IslandNotification } from '../shared/types'
 import type { IslandRect, MediaCommand, Placement, Settings } from '../shared/types'
 import { getLyrics } from './lyrics'
 import { diag } from './diag'
+import { makeStationary } from './mac-window'
 import { readNotch, type NotchGeometry } from './display-mac'
 import { YouTubeMusicView } from './youtube'
 import * as spotify from './spotify'
@@ -178,10 +179,15 @@ function createWindow(): void {
   })
   win.setAlwaysOnTop(true, 'screen-saver')
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  // Que "mostrar escritorio", Mission Control y Exposé no la aparten: queda anclada arriba.
+  makeStationary(win)
   win.setIgnoreMouseEvents(true, { forward: true })
   position()
 
-  win.once('ready-to-show', () => win?.showInactive())
+  win.once('ready-to-show', () => {
+    win?.showInactive()
+    if (win) makeStationary(win) // se vuelve a aplicar por si macOS lo reinició al mostrarla
+  })
   win.on('move', () => setTimeout(guardPosition, 0))
   win.on('focus', () => setTimeout(guardPosition, 0))
   // Clic fuera de la isla (en otra app o el escritorio) = soltarla.
