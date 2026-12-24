@@ -2,26 +2,24 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import type { IslandNotification, NowPlaying, Placement, Settings } from '../../shared/types'
 import { usePlayer } from './player'
 import { cx } from './util'
-import { MusicView, useCurrent } from './components/MusicView'
-import { SearchView } from './components/SearchView'
+import { useCurrent } from './components/MusicView'
+import { HubView, type HubPanel } from './components/HubView'
 import { FoldersView } from './components/FoldersView'
 import { SettingsView } from './components/SettingsView'
 import { SetupWizard } from './components/SetupWizard'
 import { Visualizer } from './components/Visualizer'
 import { Marquee } from './components/Marquee'
-import { LyricsView } from './components/LyricsView'
 import { AgendaView } from './components/AgendaView'
 import { useLyrics } from './lyrics'
 import { useBattery, useWeather } from './glances'
 import { NotificationCard } from './components/NotificationCard'
-import { Calendar, Close, Folder, Gear, Island, Lyrics as LyricsIcon, Music, Pin, Search } from './components/Icons'
+import { openDonate } from './util'
+import { Calendar, Close, Folder, Gear, Heart, Island, Music, Pin } from './components/Icons'
 
-type Tab = 'music' | 'lyrics' | 'search' | 'agenda' | 'folders' | 'settings'
+type Tab = 'home' | 'agenda' | 'folders' | 'settings'
 
 const TABS: Array<{ id: Tab; label: string; icon: ReactNode }> = [
-  { id: 'music', label: 'Música', icon: <Music width={15} height={15} /> },
-  { id: 'lyrics', label: 'Letra', icon: <LyricsIcon width={15} height={15} /> },
-  { id: 'search', label: 'Buscar', icon: <Search width={15} height={15} /> },
+  { id: 'home', label: 'Música', icon: <Music width={15} height={15} /> },
   { id: 'agenda', label: 'Agenda', icon: <Calendar width={15} height={15} /> },
   { id: 'folders', label: 'Carpetas', icon: <Folder width={15} height={15} /> },
   { id: 'settings', label: 'Ajustes', icon: <Gear width={15} height={15} /> }
@@ -39,7 +37,8 @@ export default function App() {
   const [engaged, setEngaged] = useState(false)
   /** Hay un campo de texto activo: mientras escribes, la isla nunca se cierra. */
   const [typing, setTyping] = useState(false)
-  const [tab, setTab] = useState<Tab>('music')
+  const [tab, setTab] = useState<Tab>('home')
+  const [panel, setPanel] = useState<HubPanel>('none')
   const [searchQuery, setSearchQuery] = useState('')
   const [dragging, setDragging] = useState(false)
   const [clock, setClock] = useState(() => new Date())
@@ -98,7 +97,12 @@ export default function App() {
       api.island.onVolume((v) => showHud({ kind: 'volume', level: v.level, muted: v.muted })),
       api.island.onOpen((view) => {
         if (view === 'setup') api.settings.get().then(setSettings)
-        setTab(view === 'setup' ? 'settings' : (view as Tab))
+        if (view === 'setup') setTab('settings')
+        else if (view === 'agenda' || view === 'folders' || view === 'settings') setTab(view)
+        else {
+          setTab('home')
+          if (view === 'lyrics' || view === 'search') setPanel(view)
+        }
         setExpanded(true)
         setPinned(true)
       })
@@ -116,11 +120,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.volume])
 
-  // Si estás en Letra y la canción no tiene letra, vuelve a Música.
+  // Si el panel de Letra está abierto y la canción no tiene letra, se cierra.
   useEffect(() => {
-    if (tab === 'lyrics' && !showLyrics) setTab('music')
-    if (tab === 'agenda' && !settings?.calendarUrl) setTab('music')
-  }, [tab, showLyrics, settings?.calendarUrl])
+    if (panel === 'lyrics' && !showLyrics) setPanel('none')
+    if (tab === 'agenda' && !settings?.calendarUrl) setTab('home')
+  }, [tab, panel, showLyrics, settings?.calendarUrl])
 
   // Batería: aviso breve al conectar/desconectar el cargador y cuando queda poca.
   const prevCharging = useRef<boolean | null>(null)
@@ -298,7 +302,7 @@ export default function App() {
     >
       <div
         ref={islandRef}
-        className={cx('island', big ? 'open' : 'closed', big && !setupMode && `size-${settings.islandSize}`, big && !setupMode && tab === 'search' && settings.musicService === 'ytmusic' && 'tall', cur && !big && !notif && 'has-media', notif && !big && 'notifying', setupMode && 'setup-mode')}
+        className={cx('island', big ? 'open' : 'closed', big && !setupMode && `size-${settings.islandSize}`, big && !setupMode && tab === 'home' && panel !== 'none' && 'tall', cur && !big && !notif && 'has-media', notif && !big && 'notifying', setupMode && 'setup-mode')}
         onMouseDownCapture={() => {
           setEngaged(true)
           window.island.island.focus()
@@ -389,7 +393,7 @@ export default function App() {
             ) : (
               <>
                 {(() => {
-                  const visibleTabs = TABS.filter((t) => (t.id !== 'lyrics' || showLyrics) && (t.id !== 'agenda' || !!settings.calendarUrl))
+                  const visibleTabs = TABS.filter((t) => t.id !== 'agenda' || !!settings.calendarUrl)
                   const tabBtn = (t: (typeof TABS)[number]) => (
                     <button key={t.id} className={cx('tab', tab === t.id && 'on')} onClick={() => setTab(t.id)} title={t.label}>
                       {t.icon}
@@ -398,6 +402,9 @@ export default function App() {
                   )
                   const pinBtn = (
                     <>
+                      <button className="icon-btn sm donate-btn" title="Donar (PayPal)" onClick={openDonate}>
+                        <Heart width={14} height={14} />
+                      </button>
                       <button
                         className={cx('icon-btn sm', pinned && 'on')}
                         title={pinned ? 'Desfijar' : 'Mantener abierta'}
@@ -444,23 +451,18 @@ export default function App() {
                   </div>
                 )}
                 <div className="view">
-                  {tab === 'music' && <MusicView
+                  {tab === 'home' && <HubView
                       cur={cur}
                       player={player}
+                      lyr={lyr}
+                      service={settings.musicService}
                       volume={settings.volume}
                       onVolume={(v) => update({ volume: v })}
-                      onSearch={(q) => {
-                        setSearchQuery(q)
-                        setTab('search')
-                      }}
-                      onShowVideo={() => setTab('search')}
-                    />}
-                  {tab === 'lyrics' && <LyricsView cur={cur} player={player} state={lyr} />}
-                  {tab === 'search' && <SearchView
-                      key={searchQuery}
-                      player={player}
-                      service={settings.musicService}
-                      initialQuery={searchQuery}
+                      hasLyrics={showLyrics}
+                      panel={panel}
+                      setPanel={setPanel}
+                      query={searchQuery}
+                      setQuery={setSearchQuery}
                     />}
                   {tab === 'agenda' && <AgendaView onConfigure={() => setTab('settings')} />}
                   {tab === 'folders' && <FoldersView settings={settings} update={update} player={player} dragging={dragging} />}

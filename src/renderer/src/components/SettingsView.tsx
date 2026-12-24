@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Settings, UpdateStatus } from '../../../shared/types'
-import { baseName } from '../util'
-import { Close, Plus } from './Icons'
+import { baseName, openDonate } from '../util'
+import { Close, External, Heart, Plus } from './Icons'
 import { PermissionRows, usePermissions } from './Permissions'
 import { MusicServicePicker } from './MusicServicePicker'
 import { Toggle } from './SetupWizard'
@@ -39,6 +39,16 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
 
   return (
     <div className="settings">
+      <section className="donate-card">
+        <div className="donate-main">
+          <h4>Apoyar Home Island</h4>
+          <p>Home Island es gratis y de código abierto. Si te sirve, puedes invitar a un café ☕</p>
+        </div>
+        <button className="btn primary donate-cta" onClick={openDonate}>
+          <Heart width={15} height={15} /> Donar con PayPal
+        </button>
+      </section>
+
       <section>
         <h4>Servicio de música</h4>
         <MusicServicePicker settings={settings} update={update} platform={info?.platform ?? ''} />
@@ -139,7 +149,7 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
               {upd.state === 'downloaded' ? 'Reiniciar e instalar' : 'Descargar'}
             </button>
           )}
-          <button className="btn sm ghost" onClick={() => window.island.app.openUrl('https://github.com/nidografico/home-island')}>GitHub</button>
+          <button className="btn sm ghost" onClick={() => window.island.app.openUrl('https://github.com/nidografico/home-island')}><External width={13} height={13} /> GitHub</button>
           <button className="btn sm ghost danger" onClick={() => window.island.app.quit()}>Salir</button>
         </div>
       </section>

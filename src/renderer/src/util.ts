@@ -15,3 +15,11 @@ export const fmtSize = (b: number): string => {
 export const baseName = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() || p
 
 export const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ')
+
+/** Enlace de donación a PayPal (va a la cuenta del autor). */
+export const DONATE_URL =
+  'https://www.paypal.com/donate/?business=ericksuarezdo%40gmail.com&no_recurring=0&item_name=Apoyar%20el%20desarrollo%20de%20Home%20Island&currency_code=USD'
+
+export const openDonate = (): void => {
+  window.island.app.openUrl(DONATE_URL)
+}

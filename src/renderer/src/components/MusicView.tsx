@@ -97,9 +97,10 @@ function QuickSearch({ onSearch }: { onSearch: (q: string) => void }) {
   )
 }
 
-export function MusicView({ cur, player, onSearch, onShowVideo, volume, onVolume }: { cur: Current | null; player: Player; onSearch: (q: string) => void; onShowVideo: () => void; volume: number; onVolume: (v: number) => void }) {
+export function MusicView({ cur, player, onSearch, onShowVideo, volume, onVolume, compact }: { cur: Current | null; player: Player; onSearch: (q: string) => void; onShowVideo: () => void; volume: number; onVolume: (v: number) => void; compact?: boolean }) {
   const [ytRepeat, setYtRepeat] = useState(false)
   if (!cur) {
+    if (compact) return <div className="now-strip empty"><Visualizer playing={false} bars={4} /><span>Nada sonando. Pulsa <strong>Buscar</strong> para elegir algo.</span></div>
     return (
       <div className="empty">
         <div className="empty-art"><Visualizer playing={false} bars={5} /></div>
@@ -114,8 +115,8 @@ export function MusicView({ cur, player, onSearch, onShowVideo, volume, onVolume
   const c = controls(cur, player)
   const pct = cur.duration ? (cur.position / cur.duration) * 100 : 0
   return (
-    <div className="music">
-      <div className="art" style={cur.artwork ? { backgroundImage: `url("${cur.artwork}")` } : undefined}>
+    <div className={cx('music', compact && 'compact')}>
+      <div className={cx('art', compact && 'sm')} style={cur.artwork ? { backgroundImage: `url("${cur.artwork}")` } : undefined}>
         {!cur.artwork && <Visualizer playing={cur.playing} bars={5} />}
       </div>
       <div className="music-main">

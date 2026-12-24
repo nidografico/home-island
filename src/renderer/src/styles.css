@@ -166,6 +166,41 @@ svg { flex: none; }
 }
 .vol:hover { color: var(--text); }
 
+/* ---------------- Pantalla combinada (música + letra + buscar) ---------------- */
+.hub { display: flex; flex-direction: column; height: 100%; gap: 10px; }
+.hub:not(.has-panel) > .music,
+.hub:not(.has-panel) > .empty { flex: 1; min-height: 0; }
+.hub.has-panel > .music.compact,
+.hub.has-panel > .now-strip { flex: 0 0 auto; }
+.hub-bar { display: flex; gap: 8px; flex: 0 0 auto; }
+.hub-toggle {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+  background: var(--soft); color: var(--dim); font-weight: 600; font-size: 12.5px; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.hub-toggle:hover:not(:disabled) { color: var(--text); background: var(--softer); }
+.hub-toggle.on { color: #00111f; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+.hub-toggle:disabled { opacity: 0.4; cursor: default; }
+.hub-panel { flex: 1; min-height: 0; display: flex; animation: fade 0.25s var(--ease); }
+.hub-panel > * { flex: 1; min-height: 0; }
+
+/* Reproductor compacto (cuando hay un panel abierto debajo). */
+.music.compact { gap: 14px; height: auto; align-items: center; }
+.music.compact .art.sm { width: 64px; height: 64px; border-radius: 14px; }
+.music.compact .music-main { gap: 8px; }
+.music.compact .music-titles h2 { font-size: 15px; }
+.music.compact .transport-main { gap: 12px; }
+.music.compact .icon-btn.big { width: 40px; height: 40px; }
+.music.compact .viz-lg { display: none; }
+
+.now-strip {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px;
+  background: var(--soft); color: var(--dim); font-size: 13px;
+}
+.now-strip strong { color: var(--text); }
+
+.donate-btn:hover { color: #ff6b8a; background: rgba(255, 107, 138, 0.14); }
+
 .empty { display: flex; align-items: center; gap: 22px; height: 100%; padding: 0 10px; }
 .empty-art { width: 150px; height: 150px; border-radius: 22px; background: var(--soft); display: grid; place-items: center; flex: none; }
 .empty h3 { font-size: 18px; margin-bottom: 6px; }
@@ -224,11 +259,25 @@ svg { flex: none; }
 .crumb { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; font-weight: 500; }
 
 /* ---------------- Ajustes ---------------- */
-.settings { height: 100%; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 16px; }
+.settings { height: 100%; overflow-y: auto; padding-right: 8px; display: flex; flex-direction: column; gap: 12px; }
 .settings::-webkit-scrollbar { width: 6px; }
 .settings::-webkit-scrollbar-thumb { background: var(--softer); border-radius: 3px; }
-.settings h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); margin-bottom: 8px; }
+/* Cada sección es una tarjeta, para que respire y se vea ordenado. */
+.settings > section {
+  background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+}
+.settings h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); margin-bottom: 10px; }
 .sec-head { display: flex; justify-content: space-between; align-items: baseline; }
+
+/* Tarjeta de donación destacada. */
+.settings > section.donate-card {
+  display: flex; align-items: center; gap: 14px; justify-content: space-between;
+  background: linear-gradient(135deg, rgba(59, 158, 255, 0.14), rgba(47, 212, 196, 0.12));
+  border-color: rgba(59, 158, 255, 0.3);
+}
+.donate-card h4 { margin-bottom: 4px; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 14px; }
+.donate-card p { color: var(--dim); font-size: 12px; }
+.donate-cta { flex: none; }
 .perm-list { display: flex; flex-direction: column; gap: 6px; }
 .perm { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: var(--soft); }
 .perm-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: rgba(59, 158, 255, 0.15); color: var(--accent); flex: none; }
@@ -239,9 +288,12 @@ svg { flex: none; }
 .b-denied { background: rgba(248, 113, 113, 0.15); color: var(--bad); }
 .b-unknown { background: rgba(251, 191, 36, 0.14); color: var(--warn); }
 .b-not-needed { background: var(--soft); color: var(--dim); }
-.prefs { display: flex; flex-direction: column; gap: 2px; }
-.toggle { display: flex; justify-content: space-between; align-items: center; padding: 7px 4px; }
-.toggle select { background: var(--softer); border: 0; border-radius: 8px; padding: 4px 8px; }
+.prefs { display: flex; flex-direction: column; }
+.toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 2px; }
+.prefs .toggle + .toggle { border-top: 1px solid var(--line); }
+.toggle > span { min-width: 0; }
+.toggle select, .toggle .city-input { background: var(--softer); border: 0; border-radius: 8px; padding: 5px 9px; color: var(--text); }
+.toggle .city-input { min-width: 0; max-width: 190px; text-align: right; }
 .switch { width: 38px; height: 22px; border-radius: 999px; background: var(--softer); position: relative; transition: background 0.2s; }
 .switch i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.25s var(--ease); }
 .switch.on { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
