@@ -47,6 +47,9 @@ const api = {
     back: () => ipcRenderer.invoke('youtube:back'),
     home: () => ipcRenderer.invoke('youtube:home'),
     pause: () => ipcRenderer.invoke('youtube:pause'),
+    stop: () => ipcRenderer.invoke('youtube:stop'),
+    volume: (level: number) => ipcRenderer.invoke('youtube:volume', level),
+    repeat: () => ipcRenderer.invoke('youtube:repeat'),
     setHost: (rect: IslandRect | null) => ipcRenderer.send('youtube:host', rect)
   },
   calendar: {

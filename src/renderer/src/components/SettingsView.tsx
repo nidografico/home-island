@@ -91,7 +91,16 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
             />
           </label>
-          <Toggle label="HUD de volumen en la isla (solo Mac)" value={settings.volumeHud} onChange={(v) => update({ volumeHud: v })} />
+          <Toggle label="HUD de volumen en la isla" value={settings.volumeHud} onChange={(v) => update({ volumeHud: v })} />
+          <Toggle label="Aviso al conectar o desconectar Bluetooth" value={settings.bluetoothAlerts} onChange={(v) => update({ bluetoothAlerts: v })} />
+          <label className="toggle">
+            <span>Tamaño de la isla</span>
+            <select value={settings.islandSize} onChange={(e) => update({ islandSize: e.target.value as Settings['islandSize'] })}>
+              <option value="compact">Compacta</option>
+              <option value="normal">Normal</option>
+              <option value="large">Grande</option>
+            </select>
+          </label>
           <label className="toggle">
             <span>Agenda (pega la URL iCal de tu calendario; vacío para ocultarla)</span>
             <input

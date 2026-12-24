@@ -7,12 +7,14 @@ export interface PlayerState {
   position: number
   duration: number
   queue: Track[]
+  volume: number
+  repeat: boolean
 }
 
 /** Reproductor interno: suena dentro de la isla (archivos locales o vistas previas de iTunes). */
 export function usePlayer() {
   const audio = useRef<HTMLAudioElement>(new Audio())
-  const [state, setState] = useState<PlayerState>({ track: null, playing: false, position: 0, duration: 0, queue: [] })
+  const [state, setState] = useState<PlayerState>({ track: null, playing: false, position: 0, duration: 0, queue: [], volume: 1, repeat: false })
   const queueRef = useRef<Track[]>([])
 
   useEffect(() => {
@@ -69,10 +71,18 @@ export function usePlayer() {
   const stop = () => {
     audio.current.pause()
     audio.current.removeAttribute('src')
-    setState({ track: null, playing: false, position: 0, duration: 0, queue: [] })
+    setState((s) => ({ ...s, track: null, playing: false, position: 0, duration: 0, queue: [] }))
+  }
+  const setVolume = (v: number) => {
+    audio.current.volume = Math.max(0, Math.min(1, v))
+    setState((s) => ({ ...s, volume: audio.current.volume }))
+  }
+  const toggleRepeat = () => {
+    audio.current.loop = !audio.current.loop
+    setState((s) => ({ ...s, repeat: audio.current.loop }))
   }
 
-  return { state, play, toggle, next, prev, seek, stop }
+  return { state, play, toggle, next, prev, seek, stop, setVolume, toggleRepeat }
 }
 
 export type Player = ReturnType<typeof usePlayer>

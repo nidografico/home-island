@@ -40,6 +40,10 @@
 - **🎧 Música.** Muestra la canción que suena, con carátula, progreso y controles (anterior, reproducir/pausa, siguiente y adelantar o retroceder).
   - En **macOS** controla Spotify y Música (Apple Music), y también YouTube y otros sitios en Safari, Chrome, Edge o Firefox, además de cualquier app que aparezca en "Reproduciendo ahora".
   - En **Windows** controla cualquier app que use los controles multimedia del sistema: Spotify, Chrome, Edge, el Reproductor multimedia y otras.
+  - En el reproductor también tienes **volumen**, **repetir** y un botón para **quitar la música** (apagar lo que suena dentro de la isla, como YouTube Music, sin tener que ir al servicio).
+- **🔋 Vistazos.** Batería y carga, clima (escribe tu ciudad en Ajustes), un **HUD de volumen** al subir o bajarlo y, con la URL iCal de tu calendario, una pestaña **Agenda** con tus próximos eventos.
+- **🎚️ Tamaño de la isla.** Elige en Ajustes entre **Compacta**, **Normal** o **Grande**.
+- **🎧 Aviso de Bluetooth.** Opcional: la isla avisa al conectar o desconectar un accesorio Bluetooth (auriculares, altavoz…).
 - **🎤 Letra.** La pestaña *Letra* muestra la letra sincronizada (de [LRCLIB](https://lrclib.net)), que avanza con la canción; con un clic en una línea saltas a ese momento. La isla cerrada muestra la línea que se está cantando o el título.
 - **↔️ Mueve la isla.** Está fija por defecto; actívalo con clic derecho → *Permitir mover la isla* y arrástrala desde la pastilla o desde un espacio vacío de la barra de pestañas. Si la sueltas cerca del centro superior vuelve a encajar en el notch; también puedes usar *Centrar isla* en el menú del clic derecho.
 - **🎵 Tu servicio de música.** En el modo config eliges con qué escuchas:

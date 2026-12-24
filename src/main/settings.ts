@@ -19,6 +19,8 @@ const defaults = (): Settings => ({
   blockAds: true,
   weatherCity: '',
   volumeHud: true,
+  bluetoothAlerts: false,
+  islandSize: 'normal',
   calendarUrl: '',
   musicService: 'ytmusic',
   shortcuts: [app.getPath('downloads'), app.getPath('desktop'), app.getPath('documents')]

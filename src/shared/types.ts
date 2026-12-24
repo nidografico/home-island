@@ -37,6 +37,10 @@ export interface Settings {
   blockAds: boolean
   weatherCity: string
   volumeHud: boolean
+  /** Aviso en la isla al conectar o desconectar un dispositivo Bluetooth. */
+  bluetoothAlerts: boolean
+  /** Tamaño de la isla abierta. */
+  islandSize: IslandSize
   calendarUrl: string
   /** Servicio de música que eligió la persona en el modo config. */
   musicService: MusicService
@@ -46,6 +50,8 @@ export interface Settings {
 }
 
 export type MusicService = 'ytmusic' | 'apple' | 'none'
+
+export type IslandSize = 'compact' | 'normal' | 'large'
 
 export interface Placement {
   /** Pegada al borde superior de la pantalla. */

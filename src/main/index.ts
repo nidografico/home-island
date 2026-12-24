@@ -19,6 +19,8 @@ import { makeStationary } from './mac-window'
 import { readNotch, type NotchGeometry } from './display-mac'
 import { YouTubeMusicView } from './youtube'
 import { VolumeWatcher } from './volume-mac'
+import { WindowsVolumeWatcher } from './volume-win'
+import { BluetoothWatcher } from './bluetooth'
 import { upcoming as calendarUpcoming } from './calendar'
 import type { Track } from '../shared/types'
 
@@ -299,10 +301,11 @@ app.whenReady().then(() => {
   youtube.setBlockAds(getSettings().blockAds)
   onSettingsChange((st) => youtube.setBlockAds(st.blockAds))
 
-  // HUD de volumen (solo macOS): muestra el volumen en la isla al cambiarlo.
-  const volume = new VolumeWatcher((level, muted) => {
+  // HUD de volumen: muestra el volumen en la isla al cambiarlo (macOS y Windows).
+  const onVolume = (level: number, muted: boolean) => {
     if (getSettings().volumeHud) win?.webContents.send('hud:volume', { level, muted })
-  })
+  }
+  const volume = isMac ? new VolumeWatcher(onVolume) : new WindowsVolumeWatcher(onVolume)
   volume.start()
   // El reproductor de YouTube de la isla tiene prioridad sobre lo que suene en el sistema.
   const provider = {
@@ -324,6 +327,14 @@ app.whenReady().then(() => {
   const applyMirror = (s: Settings) => (s.mirrorNotifications ? mirror.start() : mirror.stop())
   applyMirror(getSettings())
   onSettingsChange(applyMirror)
+
+  // Aviso de Bluetooth: al conectar o desconectar un accesorio (auriculares, altavoz…).
+  const bluetooth = new BluetoothWatcher((name, connected) =>
+    notifyOwn(connected ? 'Bluetooth conectado' : 'Bluetooth desconectado', name)
+  )
+  const applyBluetooth = (s: Settings) => (s.bluetoothAlerts ? bluetooth.start() : bluetooth.stop())
+  applyBluetooth(getSettings())
+  onSettingsChange(applyBluetooth)
 
   const poller = new MediaPoller(provider, (np) => {
     win?.webContents.send('media:update', np)
@@ -395,6 +406,12 @@ app.whenReady().then(() => {
   ipcMain.handle('youtube:back', () => youtube.back())
   ipcMain.handle('youtube:home', () => youtube.home())
   ipcMain.handle('youtube:pause', () => youtube.pause())
+  ipcMain.handle('youtube:stop', () => {
+    youtube.stop()
+    setTimeout(() => poller.tick(), 500)
+  })
+  ipcMain.handle('youtube:volume', (_e, level: number) => youtube.setVolume(level))
+  ipcMain.handle('youtube:repeat', () => youtube.toggleRepeat())
   ipcMain.on('youtube:host', (_e, rect: IslandRect | null) => youtube.setHost(rect))
   ipcMain.handle('search:reindex', () => buildIndex(getSettings().musicFolders, true))
 
@@ -449,7 +466,11 @@ app.whenReady().then(() => {
   ipcMain.handle('update:install', () => installUpdate())
   ipcMain.handle('app:quit', () => app.quit())
 
-  app.on('before-quit', () => provider.dispose())
+  app.on('before-quit', () => {
+    provider.dispose()
+    volume.stop()
+    bluetooth.stop()
+  })
 })
 
 app.on('second-instance', () => win?.webContents.send('island:open', 'music'))

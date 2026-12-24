@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { NowPlaying } from '../../../shared/types'
 import type { Player } from '../player'
-import { fmtTime } from '../util'
-import { Next, Pause, Play, Prev, Search, Close } from './Icons'
+import { cx, fmtTime } from '../util'
+import { Next, Pause, Play, Prev, Search, Power, Repeat, Volume } from './Icons'
 import { Visualizer } from './Visualizer'
 
 export interface Current {
@@ -63,11 +63,20 @@ export function useCurrent(np: NowPlaying, player: Player): Current | null {
 
 export function controls(cur: Current | null, player: Player) {
   const sys = window.island.media
+  const yt = window.island.youtube
+  const isYt = cur?.app === 'YouTube Music'
+  // "Quitar", volumen y repetir solo funcionan en lo que suena dentro de la isla
+  // (reproductor interno o YouTube Music), no en apps externas del sistema.
+  const owned = !!cur?.internal || isYt
   return {
+    owned,
     toggle: () => (cur?.internal ? player.toggle() : sys.command('toggle')),
     next: () => (cur?.internal ? player.next() : sys.command('next')),
     prev: () => (cur?.internal ? player.prev() : sys.command('prev')),
-    seek: (t: number) => (cur?.internal ? player.seek(t) : sys.command('seek', t))
+    seek: (t: number) => (cur?.internal ? player.seek(t) : sys.command('seek', t)),
+    stop: () => (cur?.internal ? player.stop() : isYt ? yt.stop() : sys.command('toggle')),
+    repeat: () => (cur?.internal ? player.toggleRepeat() : isYt ? yt.repeat() : undefined),
+    setVolume: (v: number) => (cur?.internal ? player.setVolume(v) : isYt ? yt.volume(v) : undefined)
   }
 }
 
@@ -89,6 +98,10 @@ function QuickSearch({ onSearch }: { onSearch: (q: string) => void }) {
 }
 
 export function MusicView({ cur, player, onSearch, onShowVideo }: { cur: Current | null; player: Player; onSearch: (q: string) => void; onShowVideo: () => void }) {
+  const [vol, setVol] = useState(1)
+  const [ytRepeat, setYtRepeat] = useState(false)
+  // Al cambiar de canción, el control de volumen vuelve a su valor conocido.
+  useEffect(() => setVol(cur?.internal ? player.state.volume : 1), [cur?.title, cur?.internal, player.state.volume])
   if (!cur) {
     return (
       <div className="empty">
@@ -120,8 +133,8 @@ export function MusicView({ cur, player, onSearch, onShowVideo }: { cur: Current
             ) : (
               cur.app && <span className="chip">{cur.app}</span>
             )}
-            {cur.internal && (
-              <button className="icon-btn sm" title="Detener" onClick={player.stop}><Close /></button>
+            {c.owned && (
+              <button className="icon-btn sm power-btn" title="Quitar la música" onClick={c.stop}><Power width={16} height={16} /></button>
             )}
             <Visualizer playing={cur.playing} bars={5} className="viz-lg" />
           </div>
@@ -141,11 +154,35 @@ export function MusicView({ cur, player, onSearch, onShowVideo }: { cur: Current
           <span>{fmtTime(cur.duration)}</span>
         </div>
         <div className="transport">
-          <button className="icon-btn" onClick={c.prev} title="Anterior"><Prev width={22} height={22} /></button>
-          <button className="icon-btn big" onClick={c.toggle} title={cur.playing ? 'Pausa' : 'Reproducir'}>
-            {cur.playing ? <Pause width={26} height={26} /> : <Play width={26} height={26} />}
-          </button>
-          <button className="icon-btn" onClick={c.next} title="Siguiente"><Next width={22} height={22} /></button>
+          <div className="transport-side left">
+            {c.owned && (
+              <button
+                className={cx('icon-btn', (cur.internal ? player.state.repeat : ytRepeat) && 'on')}
+                onClick={() => { c.repeat(); setYtRepeat((r) => !r) }}
+                title="Repetir"
+              >
+                <Repeat width={20} height={20} />
+              </button>
+            )}
+          </div>
+          <div className="transport-main">
+            <button className="icon-btn" onClick={c.prev} title="Anterior"><Prev width={22} height={22} /></button>
+            <button className="icon-btn big" onClick={c.toggle} title={cur.playing ? 'Pausa' : 'Reproducir'}>
+              {cur.playing ? <Pause width={26} height={26} /> : <Play width={26} height={26} />}
+            </button>
+            <button className="icon-btn" onClick={c.next} title="Siguiente"><Next width={22} height={22} /></button>
+          </div>
+          <div className="transport-side right">
+            {c.owned && (
+              <label className="vol" title="Volumen">
+                <Volume width={18} height={18} />
+                <input
+                  type="range" min={0} max={1} step={0.05} value={vol}
+                  onChange={(e) => { const v = Number(e.target.value); setVol(v); c.setVolume(v) }}
+                />
+              </label>
+            )}
+          </div>
         </div>
       </div>
     </div>

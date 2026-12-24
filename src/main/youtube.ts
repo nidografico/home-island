@@ -298,6 +298,23 @@ export class YouTubeMusicView {
     this.js(`document.querySelector('video')?.pause()`)
   }
 
+  /** Quita la música de la isla: pausa y vuelve al inicio para que get() deje de informarla. */
+  stop(): void {
+    this.js(`(() => { const v = document.querySelector('video'); if (v) { try { v.pause() } catch (e) {} } })()`)
+    this.view?.webContents.loadURL(HOME).catch(() => {})
+  }
+
+  /** Volumen del reproductor de YouTube Music (0..1). */
+  setVolume(level: number): void {
+    const v = Math.max(0, Math.min(1, level))
+    this.js(`(() => { const el = document.querySelector('video'); if (el) { el.volume = ${v}; el.muted = ${v === 0} } })()`)
+  }
+
+  /** Alterna el modo repetir de YouTube Music (pulsa su propio botón). */
+  toggleRepeat(): void {
+    this.js(`(() => { const b = document.querySelector('ytmusic-player-bar .repeat, ytmusic-player-bar [aria-label*="epeat"], ytmusic-player-bar [aria-label*="epetir"]'); if (b) b.click() })()`)
+  }
+
   get isVisible(): boolean {
     return this.visible
   }

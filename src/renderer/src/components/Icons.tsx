@@ -24,4 +24,7 @@ export const External = I('M14 4h6v6h-2V7.4l-7.3 7.3-1.4-1.4L16.6 6H14zM5 6h6v2H
 export const Bell = I('M12 3a6 6 0 0 1 6 6v4l2 3v1H4v-1l2-3V9a6 6 0 0 1 6-6zm-2 16h4a2 2 0 0 1-4 0z')
 export const Island = I('M6 9h12a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6z')
 export const Lyrics = I('M4 5h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h8v2H4zm13.5-1.5a2.5 2.5 0 1 1 0 .01zM19 9h2v7.5h-2z')
+export const Power = I('M11 3h2v9h-2zM7.05 6.34 8.46 7.76a6 6 0 1 0 7.08 0l1.41-1.42a8 8 0 1 1-9.9 0z')
+export const Volume = I('M3 9.5v5h3.5L11 19V5L6.5 9.5H3zm11-1.2a4.5 4.5 0 0 1 0 7.4v-2.1a2.5 2.5 0 0 0 0-3.2zm0-3.8a8 8 0 0 1 0 15v-2.1a6 6 0 0 0 0-10.8z')
+export const Repeat = I('M7 7h9v2.5L20 6l-4-3.5V5H5v6h2V7zm10 10H8v-2.5L4 18l4 3.5V19h11v-6h-2v4z')
 export const Calendar = I('M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 7v10H5V9zM7 11v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2z')

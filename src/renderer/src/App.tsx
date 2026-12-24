@@ -292,7 +292,7 @@ export default function App() {
     >
       <div
         ref={islandRef}
-        className={cx('island', big ? 'open' : 'closed', big && !setupMode && tab === 'search' && settings.musicService === 'ytmusic' && 'tall', cur && !big && !notif && 'has-media', notif && !big && 'notifying', setupMode && 'setup-mode')}
+        className={cx('island', big ? 'open' : 'closed', big && !setupMode && `size-${settings.islandSize}`, big && !setupMode && tab === 'search' && settings.musicService === 'ytmusic' && 'tall', cur && !big && !notif && 'has-media', notif && !big && 'notifying', setupMode && 'setup-mode')}
         onMouseDownCapture={() => {
           setEngaged(true)
           window.island.island.focus()
