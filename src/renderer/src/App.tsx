@@ -114,6 +114,13 @@ export default function App() {
     }
   }, [])
 
+  // Nunca deben sonar dos a la vez: si YouTube Music está reproduciendo, se detiene
+  // el reproductor interno (archivos locales / vistas previas) para que no se mezclen.
+  useEffect(() => {
+    if (np.app === 'YouTube Music' && np.playing && player.state.track) player.stop()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [np.app, np.playing, player.state.track])
+
   // Aplica el volumen guardado al reproductor interno (al cargar y al cambiarlo).
   useEffect(() => {
     if (settings) player.setVolume(settings.volume)

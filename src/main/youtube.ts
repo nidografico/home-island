@@ -55,6 +55,10 @@ const KEEP_PLAYING = `
 const SIMPLE_CSS = `
   #nav-bar-background, #nav-bar-divider, #guide-wrapper, #mini-guide, #mini-guide-background,
   ytmusic-guide-renderer, tp-yt-app-drawer#guide { display: none !important; }
+  /* La isla ya tiene su propio reproductor: se oculta la barra de reproducción de YouTube Music
+     (sigue en el DOM, así podemos leer la canción y pulsar sus botones por código). */
+  ytmusic-player-bar { display: none !important; }
+  ytmusic-app-layout { --ytmusic-player-bar-height: 0px !important; }
   /* La barra de YouTube se saca de la vista, pero sigue existiendo para poder buscar desde su propio buscador. */
   ytmusic-nav-bar { position: fixed !important; top: -200px !important; left: 0 !important; height: 0 !important; opacity: 0 !important; pointer-events: none !important; }
   ytmusic-app-layout { --ytmusic-nav-bar-height: 0px !important; }
@@ -173,6 +177,9 @@ export class YouTubeMusicView {
     const wc = view.webContents
     this.view = view
     wc.setUserAgent(UA)
+    // YouTube Music registra un beforeunload; sin esto Electron cancela la navegación
+    // (loadURL a about:blank) y "Quitar la música" no detendría nada.
+    wc.on('will-prevent-unload', (e) => e.preventDefault())
     view.setBorderRadius?.(14)
     view.setBackgroundColor('#000000')
     this.setBlockAds(this.blockAds)
@@ -305,10 +312,14 @@ export class YouTubeMusicView {
     this.js(`document.querySelector('video')?.pause()`)
   }
 
-  /** Quita la música de la isla: pausa y vuelve al inicio para que get() deje de informarla. */
+  /**
+   * Quita la música de la isla con un solo toque: va a una página en blanco, lo que
+   * destruye el reproductor y detiene el audio al instante (cargar YouTube Music de nuevo
+   * reanudaría la canción, por eso no se vuelve a HOME aquí). get() pasa a devolver null
+   * y la isla queda libre. Al reabrir el buscador se recarga YouTube Music.
+   */
   stop(): void {
-    this.js(`(() => { const v = document.querySelector('video'); if (v) { try { v.pause() } catch (e) {} } })()`)
-    this.view?.webContents.loadURL(HOME).catch(() => {})
+    this.view?.webContents.loadURL('about:blank').catch(() => {})
   }
 
   /** Volumen del reproductor de YouTube Music (0..1). Se guarda en el propio
