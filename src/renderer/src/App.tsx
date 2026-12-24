@@ -358,12 +358,6 @@ export default function App() {
                     <header className="tabs" onMouseDown={beginDrag} title="Arrastra un espacio vacío para mover la isla">
                       {TABS.map(tabBtn)}
                       <span className="pill-spacer" />
-                      {cur && tab !== 'music' && (
-                        <button className="mini-now" onClick={() => setTab('music')} title={cur.title}>
-                          <Visualizer playing={cur.playing} />
-                          <span>{cur.title}</span>
-                        </button>
-                      )}
                       {pinBtn}
                     </header>
                   )

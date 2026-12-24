@@ -20,8 +20,8 @@ import { readNotch, type NotchGeometry } from './display-mac'
 import { YouTubeMusicView } from './youtube'
 import type { Track } from '../shared/types'
 
-const WIN_W = 760
-const WIN_H = 440
+const WIN_W = 860
+const WIN_H = 600
 const isMac = process.platform === 'darwin'
 
 let win: BrowserWindow | null = null

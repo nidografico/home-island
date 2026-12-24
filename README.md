@@ -17,6 +17,20 @@
 
 ---
 
+## Capturas
+
+<p align="center">
+  <img src="docs/screenshots/musica.png" width="760" alt="Reproductor en la isla abierta" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/cerrada.png" width="420" alt="Isla cerrada, junto a la cámara" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/ajustes.png" width="760" alt="Ajustes: servicio de música" />
+</p>
+
+---
+
 ## Qué hace
 
 - **🏝️ Isla en la parte superior de la pantalla.** Pasa el cursor para abrirla y retíralo para cerrarla. Si haces clic dentro, queda abierta hasta que hagas clic fuera o pulses Esc. En las Mac con notch se funde con él, y en Windows flota en la parte superior central.
