@@ -81,12 +81,81 @@ export class YouTubeMusicView {
 
   constructor(private host: () => BrowserWindow | null) {}
 
+  private adFilterOn = false
+
   /** Activa o desactiva el bloqueo de anuncios (se aplica a la sesión del reproductor). */
   setBlockAds(on: boolean): void {
     this.blockAds = on
     const ses = session.fromPartition('persist:ytmusic')
     if (on) ses.webRequest.onBeforeRequest({ urls: AD_HOSTS }, (_d, cb) => cb({ cancel: true }))
     else ses.webRequest.onBeforeRequest(null)
+    if (this.view && !this.view.webContents.isDestroyed()) {
+      if (on) this.attachAdFilter(this.view.webContents)
+      else this.detachAdFilter(this.view.webContents)
+    }
+  }
+
+  /**
+   * Quita los anuncios de audio de YouTube Music: intercepta la respuesta del reproductor
+   * (/youtubei/v1/player) con el depurador de Chromium y borra los anuncios antes de que suenen.
+   * Es la única forma fiable, porque el anuncio de audio viene por el mismo canal que la música.
+   */
+  private attachAdFilter(wc: Electron.WebContents): void {
+    if (this.adFilterOn) return
+    const dbg = wc.debugger
+    try {
+      if (!dbg.isAttached()) dbg.attach('1.3')
+    } catch {
+      return
+    }
+    this.adFilterOn = true
+    dbg.on('message', async (_e, method, params: any) => {
+      if (method !== 'Fetch.requestPaused') return
+      const id = params.requestId
+      const strip = (txt: string): string => {
+        try {
+          const j = JSON.parse(txt)
+          delete j.adPlacements
+          delete j.adSlots
+          delete j.playerAds
+          if (j.playerConfig?.audioConfig) j.playerConfig.audioConfig.enablePerFormatLoudness = true
+          return JSON.stringify(j)
+        } catch {
+          return txt
+        }
+      }
+      try {
+        const res = await dbg.sendCommand('Fetch.getResponseBody', { requestId: id })
+        const raw = res.base64Encoded ? Buffer.from(res.body, 'base64').toString('utf8') : res.body
+        const body = Buffer.from(strip(raw), 'utf8').toString('base64')
+        await dbg.sendCommand('Fetch.fulfillRequest', {
+          requestId: id,
+          responseCode: params.responseStatusCode || 200,
+          responseHeaders: params.responseHeaders || [],
+          body
+        })
+      } catch {
+        try {
+          await dbg.sendCommand('Fetch.continueRequest', { requestId: id })
+        } catch {
+          /* la petición ya se resolvió */
+        }
+      }
+    })
+    dbg.sendCommand('Fetch.enable', {
+      patterns: [{ urlPattern: '*/youtubei/v1/player*', requestStage: 'Response' }]
+    }).catch(() => {})
+  }
+
+  private detachAdFilter(wc: Electron.WebContents): void {
+    if (!this.adFilterOn) return
+    this.adFilterOn = false
+    try {
+      wc.debugger.sendCommand('Fetch.disable').catch(() => {})
+      if (wc.debugger.isAttached()) wc.debugger.detach()
+    } catch {
+      /* ignorar */
+    }
   }
 
   get started(): boolean {
@@ -100,10 +169,12 @@ export class YouTubeMusicView {
       webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required', partition: 'persist:ytmusic' }
     })
     const wc = view.webContents
+    this.view = view
     wc.setUserAgent(UA)
     view.setBorderRadius?.(14)
     view.setBackgroundColor('#000000')
     this.setBlockAds(this.blockAds)
+    if (this.blockAds) this.attachAdFilter(wc)
     wc.on('dom-ready', () => {
       wc.executeJavaScript(KEEP_PLAYING).catch(() => {})
       if (this.blockAds) wc.executeJavaScript(AD_SKIP).catch(() => {})
