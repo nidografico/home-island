@@ -14,6 +14,7 @@ import { NotificationMirror } from './notifications'
 import type { IslandNotification } from '../shared/types'
 import type { IslandRect, MediaCommand, Placement, Settings } from '../shared/types'
 import { getLyrics } from './lyrics'
+import { readNotch, type NotchGeometry } from './display-mac'
 import { YouTubePlayer } from './youtube'
 import type { Track } from '../shared/types'
 
@@ -113,11 +114,24 @@ function recenter(): void {
   position()
 }
 
-/** En Mac con notch la barra de menús mide ~37 px en lugar de ~24. */
-function notchInfo(): { notch: boolean; barHeight: number } {
+let notchGeo: NotchGeometry = { width: 0, height: 0, model: '' }
+
+/** Notch de la pantalla principal, con las medidas reales que informa macOS. */
+function notchInfo(): Omit<Placement, 'atTop' | 'centered'> {
   const d = screen.getPrimaryDisplay()
-  const barHeight = d.workArea.y - d.bounds.y
-  return { notch: isMac && barHeight > 30, barHeight: Math.max(barHeight, 24) }
+  const barHeight = Math.max(d.workArea.y - d.bounds.y, 24)
+  return {
+    notch: notchGeo.width > 0,
+    barHeight: notchGeo.height || barHeight,
+    notchWidth: notchGeo.width,
+    notchHeight: notchGeo.height,
+    model: notchGeo.model
+  }
+}
+
+async function refreshNotch(): Promise<void> {
+  notchGeo = await readNotch()
+  position()
 }
 
 function createWindow(): void {
@@ -154,8 +168,10 @@ function createWindow(): void {
 
   win.once('ready-to-show', () => win?.showInactive())
   // Clic fuera de la isla (en otra app o el escritorio) = soltarla.
+  // macOS a veces quita el foco aunque el cursor siga sobre la isla: en ese caso no se suelta.
   win.on('blur', () => {
-    if (!dialogOpen) win?.webContents.send('island:blur')
+    if (dialogOpen || cursorOverIsland(24)) return
+    win?.webContents.send('island:blur')
   })
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
@@ -171,17 +187,19 @@ function createWindow(): void {
  * Revisamos el cursor de forma periódica (también funciona mientras se
  * arrastra un archivo) y activamos los clics únicamente sobre la isla.
  */
+function cursorOverIsland(pad: number): boolean {
+  if (!win || win.isDestroyed()) return false
+  const p = screen.getCursorScreenPoint()
+  const b = win.getBounds()
+  const r = islandRect
+  return p.x >= b.x + r.x - pad && p.x <= b.x + r.x + r.width + pad && p.y >= b.y + r.y - pad && p.y <= b.y + r.y + r.height + pad
+}
+
 function startHoverWatcher(): void {
   setInterval(() => {
     if (!win || win.isDestroyed()) return
-    const p = screen.getCursorScreenPoint()
-    const b = win.getBounds()
-    const r = islandRect
     // Abierta: margen amplio para que rozar el borde no la cierre.
-    const pad = r.height > 60 ? 16 : 4
-    const inside =
-      p.x >= b.x + r.x - pad && p.x <= b.x + r.x + r.width + pad &&
-      p.y >= b.y + r.y - pad && p.y <= b.y + r.y + r.height + pad
+    const inside = cursorOverIsland(islandRect.height > 60 ? 28 : 4)
     if (inside !== hovering) {
       hovering = inside
       win.setIgnoreMouseEvents(!(inside || forceInteractive), { forward: true })
@@ -275,9 +293,10 @@ app.whenReady().then(() => {
   poller.start()
 
   win!.webContents.on('did-finish-load', sendPlacement)
-  screen.on('display-metrics-changed', position)
-  screen.on('display-added', position)
-  screen.on('display-removed', position)
+  refreshNotch()
+  screen.on('display-metrics-changed', refreshNotch)
+  screen.on('display-added', refreshNotch)
+  screen.on('display-removed', refreshNotch)
 
   if (getSettings().autoUpdate) setTimeout(() => checkForUpdates(), 8000)
 

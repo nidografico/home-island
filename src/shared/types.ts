@@ -44,6 +44,10 @@ export interface Placement {
   centered: boolean
   notch: boolean
   barHeight: number
+  /** Medidas reales del notch (0 si no hay). */
+  notchWidth: number
+  notchHeight: number
+  model: string
 }
 
 export interface Lyrics {

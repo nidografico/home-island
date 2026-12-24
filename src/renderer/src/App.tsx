@@ -37,7 +37,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('music')
   const [dragging, setDragging] = useState(false)
   const [clock, setClock] = useState(() => new Date())
-  const [place, setPlace] = useState<Placement>({ atTop: true, centered: true, notch: false, barHeight: 32 })
+  const [place, setPlace] = useState<Placement>({ atTop: true, centered: true, notch: false, barHeight: 32, notchWidth: 0, notchHeight: 0, model: '' })
   const dragRef = useRef<{ x: number; y: number; started: boolean } | null>(null)
   const suppressClick = useRef(false)
   const islandRef = useRef<HTMLDivElement>(null)
@@ -84,7 +84,7 @@ export default function App() {
     if (hover || keepOpen) {
       setExpanded(true)
     } else {
-      closeTimer.current = window.setTimeout(() => setExpanded(false), settings?.collapseDelay ?? 450)
+      closeTimer.current = window.setTimeout(() => setExpanded(false), settings?.collapseDelay ?? 800)
     }
   }, [hover, keepOpen, settings?.collapseDelay])
 
@@ -211,12 +211,12 @@ export default function App() {
   return (
     <div
       className={cx('stage', place.notch && place.centered && 'notch', !place.atTop && 'floating')}
-      style={{ ['--bar' as string]: `${place.barHeight}px` }}
+      style={{ ['--bar' as string]: `${place.barHeight}px`, ['--notch-w' as string]: `${place.notchWidth || 210}px` } as React.CSSProperties}
     >
       <div
         ref={islandRef}
         className={cx('island', big ? 'open' : 'closed', cur && !big && !notif && 'has-media', notif && !big && 'notifying', setupMode && 'setup-mode')}
-        onMouseDown={() => {
+        onMouseDownCapture={() => {
           setEngaged(true)
           window.island.island.focus()
         }}
@@ -270,28 +270,49 @@ export default function App() {
               <SetupWizard settings={settings} update={update} addMusicFolder={addMusicFolder} onDone={() => setPinned(false)} />
             ) : (
               <>
-                <header className="tabs" onMouseDown={beginDrag} title="Arrastra un espacio vacío para mover la isla">
-                  {TABS.map((t) => (
-                    <button key={t.id} className={cx('tab', tab === t.id && 'on')} onClick={() => setTab(t.id)}>
+                {(() => {
+                  const tabBtn = (t: (typeof TABS)[number]) => (
+                    <button key={t.id} className={cx('tab', tab === t.id && 'on')} onClick={() => setTab(t.id)} title={t.label}>
                       {t.icon}
                       <span>{t.label}</span>
                     </button>
-                  ))}
-                  <span className="pill-spacer" />
-                  {cur && tab !== 'music' && (
-                    <button className="mini-now" onClick={() => setTab('music')} title={cur.title}>
-                      <Visualizer playing={cur.playing} />
-                      <span>{cur.title}</span>
+                  )
+                  const pinBtn = (
+                    <button
+                      className={cx('icon-btn sm', pinned && 'on')}
+                      title={pinned ? 'Desfijar (Esc)' : 'Mantener abierta'}
+                      onClick={() => setPinned(!pinned)}
+                    >
+                      <Pin width={14} height={14} />
                     </button>
-                  )}
-                  <button
-                    className={cx('icon-btn sm', pinned && 'on')}
-                    title={pinned ? 'Desfijar (Esc)' : 'Mantener abierta'}
-                    onClick={() => setPinned(!pinned)}
-                  >
-                    <Pin width={14} height={14} />
-                  </button>
-                </header>
+                  )
+                  // Mac con notch: las pestañas se reparten a ambos lados de la cámara.
+                  if (place.notch && place.centered) {
+                    return (
+                      <header className="tabs split" onMouseDown={beginDrag} title="Arrastra un espacio vacío para mover la isla">
+                        <div className="tabs-side">{TABS.slice(0, 3).map(tabBtn)}</div>
+                        <span className="notch-gap" />
+                        <div className="tabs-side right">
+                          {TABS.slice(3).map(tabBtn)}
+                          {pinBtn}
+                        </div>
+                      </header>
+                    )
+                  }
+                  return (
+                    <header className="tabs" onMouseDown={beginDrag} title="Arrastra un espacio vacío para mover la isla">
+                      {TABS.map(tabBtn)}
+                      <span className="pill-spacer" />
+                      {cur && tab !== 'music' && (
+                        <button className="mini-now" onClick={() => setTab('music')} title={cur.title}>
+                          <Visualizer playing={cur.playing} />
+                          <span>{cur.title}</span>
+                        </button>
+                      )}
+                      {pinBtn}
+                    </header>
+                  )
+                })()}
                 {notif && (
                   <div className="notif-overlay">
                     <NotificationCard
@@ -307,7 +328,7 @@ export default function App() {
                 <div className="view">
                   {tab === 'music' && <MusicView cur={cur} player={player} onSearch={() => setTab('search')} />}
                   {tab === 'lyrics' && <LyricsView cur={cur} player={player} state={lyr} />}
-                  {tab === 'search' && <SearchView player={player} active={tab === 'search'} hasYtKey={!!settings.youtubeApiKey} onOpenSettings={() => setTab('settings')} />}
+                  {tab === 'search' && <SearchView player={player} active={tab === 'search'} hasYtKey={!!settings.youtubeApiKey} onSaveKey={(k) => update({ youtubeApiKey: k })} />}
                   {tab === 'folders' && <FoldersView settings={settings} update={update} player={player} dragging={dragging} />}
                   {tab === 'settings' && (
                     <SettingsView settings={settings} update={update} addMusicFolder={addMusicFolder} onSetup={() => update({ firstRun: true })} />

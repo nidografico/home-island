@@ -73,7 +73,7 @@ const api = {
     complete: (): Promise<void> => ipcRenderer.invoke('perm:complete')
   },
   app: {
-    info: (): Promise<{ version: string; platform: NodeJS.Platform; packaged: boolean; notch: boolean; barHeight: number }> => ipcRenderer.invoke('app:info'),
+    info: (): Promise<{ version: string; platform: NodeJS.Platform; packaged: boolean; notch: boolean; barHeight: number; notchWidth: number; model: string }> => ipcRenderer.invoke('app:info'),
     openUrl: (url: string) => ipcRenderer.invoke('url:open', url),
     quit: () => ipcRenderer.invoke('app:quit'),
     relaunch: () => ipcRenderer.invoke('app:relaunch')

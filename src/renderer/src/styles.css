@@ -59,8 +59,7 @@ svg { flex: none; }
 .pill-time { font-size: 12px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
 
 /* Mac con notch: la isla cerrada se funde con el notch y muestra la música a los lados. */
-.notch .island.closed { width: 214px; height: var(--bar); border-radius: 0 0 12px 12px; }
-.notch .island.closed.has-media { width: 330px; }
+.notch .island.closed { width: calc(var(--notch-w) + 6px); height: var(--bar); border-radius: 0 0 12px 12px; }
 .notch .pill { height: var(--bar); }
 .notch .island.closed:not(.has-media) .pill > * { opacity: 0; }
 .notch .pill-art { width: 22px; height: 22px; }
@@ -259,10 +258,20 @@ body.moving, body.moving * { cursor: grabbing !important; }
 .island.closed.has-media { width: 340px; }
 .pill-text { order: 2; flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text); }
 .pill-viz { order: 3; }
-.notch .island.closed.has-media { width: 450px; }
+.notch .island.closed.has-media { width: calc(var(--notch-w) + 236px); }
 .notch .pill-viz { order: 2; }
 /* En el notch: carátula y visualizador a la izquierda, texto a la derecha de la cámara. */
 .notch .pill-text { order: 3; flex: none; width: 104px; margin-left: auto; }
+/* Abierta en un Mac con notch: las pestañas van a los lados de la cámara y nada queda debajo de ella. */
+.notch .panel { padding-top: 0; }
+.notch .island.open.setup-mode { height: calc(380px + var(--bar)); }
+.notch .setup-mode .panel { padding-top: calc(var(--bar) + 4px); }
+.tabs.split { display: grid; grid-template-columns: 1fr var(--notch-w) 1fr; align-items: center; height: var(--bar); padding-bottom: 0; margin-bottom: 8px; }
+.tabs-side { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.tabs-side.right { justify-content: flex-end; }
+.notch-gap { height: 100%; }
+.tabs.split .tab { padding: 5px 9px; font-size: 12.5px; }
+.tabs.split .tab svg { display: none; }
 
 .marquee { display: block; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 10px), transparent); }
 .marquee-in { display: inline-block; padding: 0 6px; }
@@ -318,7 +327,7 @@ body.moving, body.moving * { cursor: grabbing !important; }
 
 /* ---------------- Notificaciones en la isla ---------------- */
 .island.closed.notifying { width: 420px; height: 68px; border-radius: 0 0 24px 24px; }
-.notch .island.closed.notifying { width: 470px; height: calc(var(--bar) + 64px); border-radius: 0 0 26px 26px; }
+.notch .island.closed.notifying { width: max(470px, calc(var(--notch-w) + 240px)); height: calc(var(--bar) + 64px); border-radius: 0 0 26px 26px; }
 .floating .island.closed.notifying { border-radius: 24px; }
 .notif-wrap { height: 100%; display: flex; align-items: flex-end; padding: 0 12px 10px; animation: fade 0.35s var(--ease); }
 .notch .notif-wrap { padding-top: var(--bar); }
@@ -343,3 +352,7 @@ body.moving, body.moving * { cursor: grabbing !important; }
 .panel { position: relative; }
 .perm { flex-wrap: wrap; row-gap: 8px; }
 .perm-text { flex: 1 1 340px; }
+
+.yt-setup { display: flex; flex-direction: column; gap: 8px; text-align: left; max-width: 520px; margin: 0 auto; }
+.yt-setup strong { color: var(--text); font-size: 14px; }
+.yt-setup input { user-select: text; }

@@ -7,9 +7,10 @@ import { Visualizer } from './Visualizer'
 
 type Mode = 'local' | 'online' | 'youtube'
 
-export function SearchView({ player, active, hasYtKey, onOpenSettings }: { player: Player; active: boolean; hasYtKey: boolean; onOpenSettings: () => void }) {
+export function SearchView({ player, active, hasYtKey, onSaveKey }: { player: Player; active: boolean; hasYtKey: boolean; onSaveKey: (key: string) => void }) {
   const [q, setQ] = useState('')
-  const [mode, setMode] = useState<Mode>('local')
+  const [mode, setMode] = useState<Mode>(hasYtKey ? 'youtube' : 'local')
+  const [keyDraft, setKeyDraft] = useState('')
   const [results, setResults] = useState<Track[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -111,12 +112,29 @@ export function SearchView({ player, active, hasYtKey, onOpenSettings }: { playe
             ) : hasYtKey ? (
               'Escribe y pulsa Enter. El video suena en el reproductor de Home Island, sin abrir el navegador.'
             ) : (
-              <>
-                Escribe y pulsa Enter: YouTube se abre dentro de Home Island para que elijas el video.
-                <br />
-                Para ver los resultados aquí mismo,{' '}
-                <button className="link" onClick={onOpenSettings}>agrega una clave de YouTube en Ajustes</button>.
-              </>
+              <div className="yt-setup">
+                <strong>Resultados de YouTube aquí mismo</strong>
+                <span>
+                  YouTube solo entrega resultados a otras apps con una clave gratuita de Google (unas 100 búsquedas al día).
+                  Pégala una vez y listo.
+                </span>
+                <div className="yt-key">
+                  <input
+                    type="password"
+                    placeholder="Pega aquí tu clave de API de YouTube"
+                    value={keyDraft}
+                    onChange={(e) => setKeyDraft(e.target.value)}
+                    spellCheck={false}
+                  />
+                  <button className="btn sm primary" disabled={!keyDraft.trim()} onClick={() => onSaveKey(keyDraft.trim())}>Guardar</button>
+                </div>
+                <span>
+                  <button className="link" onClick={() => window.island.app.openUrl('https://console.cloud.google.com/apis/library/youtube.googleapis.com')}>
+                    Conseguir la clave
+                  </button>{' '}
+                  · Sin clave: escribe y pulsa Enter para buscar en la ventana de YouTube de Home Island.
+                </span>
+              </div>
             )}
           </div>
         )}

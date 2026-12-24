@@ -26,7 +26,7 @@ const updateText = (u: UpdateStatus): string =>
 
 export function SettingsView({ settings, update, addMusicFolder, onSetup }: Props) {
   const { status, refresh } = usePermissions()
-  const [info, setInfo] = useState<{ version: string; platform: string } | null>(null)
+  const [info, setInfo] = useState<{ version: string; platform: string; notch?: boolean; notchWidth?: number; barHeight?: number; model?: string } | null>(null)
   const [upd, setUpd] = useState<UpdateStatus>({ state: 'idle' })
   const [indexed, setIndexed] = useState<number | null>(null)
 
@@ -96,9 +96,9 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
           <label className="toggle">
             <span>Tiempo antes de cerrar la isla</span>
             <select value={settings.collapseDelay} onChange={(e) => update({ collapseDelay: Number(e.target.value) })}>
-              <option value={200}>Rápido</option>
-              <option value={450}>Normal</option>
-              <option value={1000}>Lento</option>
+              <option value={300}>Rápido</option>
+              <option value={800}>Normal</option>
+              <option value={1600}>Lento</option>
             </select>
           </label>
         </div>
@@ -108,6 +108,11 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
         <h4>Versión</h4>
         <div className="version">
           <span>Home Island {info?.version} · {info?.platform === 'darwin' ? 'macOS' : info?.platform === 'win32' ? 'Windows' : info?.platform}</span>
+          {info?.platform === 'darwin' && (
+            <span className="row-dim">
+              {info.model} · {info.notch ? `notch ${info.notchWidth}×${info.barHeight} pt` : 'sin notch'}
+            </span>
+          )}
           <span className="row-dim">{updateText(upd)}</span>
           <button className="btn sm" onClick={() => window.island.updates.check()}>Buscar</button>
           {(upd.state === 'available' || upd.state === 'downloaded') && (

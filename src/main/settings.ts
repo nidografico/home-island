@@ -11,7 +11,7 @@ const defaults = (): Settings => ({
   musicFolders: [app.getPath('music')],
   pinnedFolders: [],
   shelf: [],
-  collapseDelay: 450,
+  collapseDelay: 800,
   islandPos: null,
   lyricsInPill: true,
   youtubeApiKey: '',
@@ -29,6 +29,7 @@ export function getSettings(): Settings {
     const saved = JSON.parse(readFileSync(file(), 'utf8'))
     cache = { ...defaults(), ...saved }
     if (!saved.shortcuts && Array.isArray(saved.pinnedFolders)) cache!.shortcuts = saved.pinnedFolders
+    if (saved.collapseDelay === 450) cache!.collapseDelay = 800
   } catch {
     cache = defaults()
   }
