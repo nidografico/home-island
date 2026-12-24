@@ -14,9 +14,11 @@ const defaults = (): Settings => ({
   collapseDelay: 800,
   islandPos: null,
   lockPosition: true,
-  lyricsInPill: true,
+  lyricsInPill: false,
   youtubeApiKey: '',
   mirrorNotifications: true,
+  musicService: 'ytmusic',
+  spotifyClientId: '',
   shortcuts: [app.getPath('downloads'), app.getPath('desktop'), app.getPath('documents')]
 })
 
@@ -35,6 +37,7 @@ export function getSettings(): Settings {
     if (saved.lockPosition === undefined) {
       cache!.islandPos = null
       cache!.lockPosition = true
+      cache!.lyricsInPill = false
     }
   } catch {
     cache = defaults()

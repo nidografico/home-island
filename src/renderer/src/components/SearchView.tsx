@@ -1,167 +1,154 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Track } from '../../../shared/types'
+import type { MusicService, Track } from '../../../shared/types'
 import type { Player } from '../player'
 import { cx, fmtTime } from '../util'
-import { External, Music, Play, Search } from './Icons'
+import { Music, Play, Search } from './Icons'
 import { Visualizer } from './Visualizer'
+import { YouTubeHost } from './YouTubeHost'
 
-type Mode = 'local' | 'online' | 'youtube'
+const PLACEHOLDER: Record<MusicService, string> = {
+  ytmusic: 'Busca una canción o artista en YouTube Music',
+  spotify: 'Busca una canción o artista en Spotify',
+  apple: 'Busca una canción o artista',
+  none: 'Busca una canción o artista'
+}
 
-export function SearchView({ player, active, hasYtKey, onSaveKey }: { player: Player; active: boolean; hasYtKey: boolean; onSaveKey: (key: string) => void }) {
+/** Búsqueda simple: un solo campo; los resultados vienen del servicio elegido y de tu equipo. */
+export function SearchView({ player, service, onConfigure }: { player: Player; service: MusicService; onConfigure: () => void }) {
   const [q, setQ] = useState('')
-  const [mode, setMode] = useState<Mode>(hasYtKey ? 'youtube' : 'local')
-  const [keyDraft, setKeyDraft] = useState('')
-  const [results, setResults] = useState<Track[]>([])
+  const [local, setLocal] = useState<Track[]>([])
+  const [remote, setRemote] = useState<Track[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [spotifyReady, setSpotifyReady] = useState(true)
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (active) {
-      window.island.island.focus()
-      setTimeout(() => input.current?.focus(), 60)
-    }
-  }, [active])
-
-  // YouTube gasta cuota por búsqueda: solo busca al pulsar Enter.
-  const searchYouTube = async () => {
-    if (!q.trim()) return
-    if (!hasYtKey) {
-      window.island.youtube.browse(q)
-      return
-    }
-    setLoading(true)
-    setError('')
-    const r = await window.island.search.youtube(q)
-    setLoading(false)
-    if (r.ok) setResults(r.items ?? [])
-    else
-      setError(
-        r.error === 'QUOTA' ? 'Se agotó la cuota diaria de YouTube. Vuelve a intentarlo mañana.' :
-        r.error === 'BAD_KEY' ? 'La clave de API de YouTube no es válida. Revísala en Ajustes.' :
-        'No se pudo buscar en YouTube.'
-      )
-  }
-
-  const playTrack = (t: Track) => {
-    if (t.kind === 'youtube') {
-      player.stop()
-      window.island.youtube.play(t, results)
-    } else {
-      player.play(t, results)
-    }
-  }
+    window.island.island.focus()
+    setTimeout(() => input.current?.focus(), 80)
+    if (service === 'spotify') window.island.spotify.status().then((s) => setSpotifyReady(s.connected))
+  }, [service])
 
   useEffect(() => {
-    setResults([])
-    setError('')
-  }, [mode])
-
-  useEffect(() => {
-    if (mode === 'youtube') return
+    const term = q.trim()
     let cancelled = false
     const t = setTimeout(async () => {
-      if (mode === 'online' && !q.trim()) {
-        setResults([])
+      setError('')
+      if (service === 'ytmusic') {
+        if (term) window.island.youtube.search(term)
+        return
+      }
+      if (!term) {
+        setLocal([])
+        setRemote([])
         return
       }
       setLoading(true)
-      setError('')
       try {
-        const r = mode === 'local' ? await window.island.search.local(q) : await window.island.search.online(q)
-        if (!cancelled) setResults(r)
+        const [l, r] = await Promise.all([
+          window.island.search.local(term).catch(() => []),
+          service === 'spotify'
+            ? window.island.spotify.search(term).then((x) => {
+                if (!x.ok) throw new Error(x.error)
+                return x.items ?? []
+              })
+            : window.island.search.online(term)
+        ])
+        if (cancelled) return
+        setLocal(l.slice(0, 5))
+        setRemote(r)
       } catch (e) {
-        if (!cancelled) setError(mode === 'online' ? 'No se pudo conectar con el catálogo en línea.' : 'No se pudo leer la biblioteca.')
+        if (!cancelled) {
+          const msg = String((e as Error).message)
+          if (msg === 'NOT_CONNECTED') setSpotifyReady(false)
+          setError(msg === 'NOT_CONNECTED' ? '' : 'No se pudo buscar. Revisa tu conexión.')
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
-    }, 280)
+    }, service === 'ytmusic' ? 650 : 320)
     return () => {
       cancelled = true
       clearTimeout(t)
     }
-  }, [q, mode])
+  }, [q, service])
+
+  const play = (t: Track, list: Track[]) => {
+    if (t.kind === 'spotify' && t.externalUrl) {
+      player.stop()
+      window.island.spotify.play(t.externalUrl)
+    } else {
+      player.play(t, list)
+    }
+  }
+
+  const bar = (
+    <div className="search-bar big">
+      <Search />
+      <input
+        ref={input}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && service === 'ytmusic' && q.trim() && window.island.youtube.search(q.trim())}
+        placeholder={PLACEHOLDER[service]}
+        spellCheck={false}
+      />
+      {service === 'ytmusic' && (
+        <button className="btn sm ghost" title="Iniciar sesión con Google (opcional)" onClick={() => window.island.youtube.signIn()}>Cuenta</button>
+      )}
+    </div>
+  )
+
+  if (service === 'ytmusic') {
+    return (
+      <div className="search">
+        {bar}
+        <YouTubeHost />
+      </div>
+    )
+  }
+
+  if (service === 'spotify' && !spotifyReady) {
+    return (
+      <div className="search">
+        {bar}
+        <div className="hint">
+          Spotify todavía no está conectado.{' '}
+          <button className="link" onClick={onConfigure}>Conectar en Ajustes</button>
+        </div>
+      </div>
+    )
+  }
+
+  const row = (t: Track, list: Track[]) => {
+    const isCurrent = player.state.track?.id === t.id
+    return (
+      <div key={t.id} className={cx('row', isCurrent && 'row-on')} onClick={() => play(t, list)} title="Clic para reproducir">
+        <div className="thumb" style={t.artwork ? { backgroundImage: `url("${t.artwork}")` } : undefined}>
+          {!t.artwork && <Music />}
+        </div>
+        <div className="row-text">
+          <strong>{t.title}</strong>
+          <span>{[t.artist, t.album].filter(Boolean).join(' — ')}</span>
+        </div>
+        {t.duration ? <span className="row-dim">{fmtTime(t.duration)}</span> : null}
+        {isCurrent ? <Visualizer playing={player.state.playing} /> : <Play width={15} height={15} className="row-play" />}
+      </div>
+    )
+  }
 
   return (
     <div className="search">
-      <div className="search-bar">
-        <Search />
-        <input
-          ref={input}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && mode === 'youtube' && searchYouTube()}
-          placeholder={mode === 'local' ? 'Buscar en tu biblioteca…' : mode === 'online' ? 'Buscar canciones en línea…' : 'Buscar en YouTube y pulsa Enter…'}
-          spellCheck={false}
-        />
-        <div className="seg">
-          <button className={cx(mode === 'local' && 'on')} onClick={() => setMode('local')}>Mi música</button>
-          <button className={cx(mode === 'online' && 'on')} onClick={() => setMode('online')}>En línea</button>
-          <button className={cx(mode === 'youtube' && 'on')} onClick={() => setMode('youtube')}>YouTube</button>
-        </div>
-      </div>
+      {bar}
       <div className="list">
-        {loading && !results.length && <div className="hint">Buscando…</div>}
+        {!q.trim() && <div className="hint">Escribe el nombre de una canción o artista. Un clic y suena.</div>}
+        {loading && !local.length && !remote.length && <div className="hint">Buscando…</div>}
         {error && <div className="hint err">{error}</div>}
-        {!loading && !error && !results.length && (
-          <div className="hint">
-            {mode === 'local' ? (
-              'No hay resultados. Agrega carpetas de música en Ajustes.'
-            ) : mode === 'online' ? (
-              'Escribe para buscar. Las canciones en línea se escuchan como vista previa de 30 s.'
-            ) : hasYtKey ? (
-              'Escribe y pulsa Enter. El video suena en el reproductor de Home Island, sin abrir el navegador.'
-            ) : (
-              <div className="yt-setup">
-                <strong>Resultados de YouTube aquí mismo</strong>
-                <span>
-                  YouTube solo entrega resultados a otras apps con una clave gratuita de Google (unas 100 búsquedas al día).
-                  Pégala una vez y listo.
-                </span>
-                <div className="yt-key">
-                  <input
-                    type="password"
-                    placeholder="Pega aquí tu clave de API de YouTube"
-                    value={keyDraft}
-                    onChange={(e) => setKeyDraft(e.target.value)}
-                    spellCheck={false}
-                  />
-                  <button className="btn sm primary" disabled={!keyDraft.trim()} onClick={() => onSaveKey(keyDraft.trim())}>Guardar</button>
-                </div>
-                <span>
-                  <button className="link" onClick={() => window.island.app.openUrl('https://console.cloud.google.com/apis/library/youtube.googleapis.com')}>
-                    Conseguir la clave
-                  </button>{' '}
-                  · Sin clave: escribe y pulsa Enter para buscar en la ventana de YouTube de Home Island.
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-        {results.map((t) => {
-          const isCurrent = player.state.track?.id === t.id
-          return (
-            <div key={t.id} className={cx('row', isCurrent && 'row-on')} onDoubleClick={() => playTrack(t)}>
-              <div className={cx('thumb', t.kind === 'youtube' && 'thumb-wide')} style={t.artwork ? { backgroundImage: `url("${t.artwork}")` } : undefined}>
-                {!t.artwork && <Music />}
-              </div>
-              <div className="row-text">
-                <strong>{t.title}</strong>
-                <span>{[t.artist, t.album].filter(Boolean).join(' — ')}</span>
-              </div>
-              {t.duration ? <span className="row-dim">{fmtTime(t.duration)}</span> : null}
-              {isCurrent && <Visualizer playing={player.state.playing} />}
-              {t.externalUrl && t.kind !== 'youtube' && (
-                <button className="icon-btn sm" title="Abrir en el navegador" onClick={() => window.island.app.openUrl(t.externalUrl!)}>
-                  <External width={15} height={15} />
-                </button>
-              )}
-              <button className="icon-btn sm" title="Reproducir" onClick={() => playTrack(t)} disabled={!t.filePath && !t.previewUrl && t.kind !== 'youtube'}>
-                <Play width={16} height={16} />
-              </button>
-            </div>
-          )
-        })}
+        {local.length > 0 && <div className="list-label">En tu equipo</div>}
+        {local.map((t) => row(t, local))}
+        {remote.length > 0 && <div className="list-label">{service === 'spotify' ? 'Spotify' : 'Vistas previas (30 s)'}</div>}
+        {remote.map((t) => row(t, remote))}
+        {q.trim() && !loading && !error && !local.length && !remote.length && <div className="hint">Sin resultados para “{q.trim()}”.</div>}
       </div>
     </div>
   )

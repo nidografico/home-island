@@ -71,7 +71,7 @@ export function controls(cur: Current | null, player: Player) {
   }
 }
 
-export function MusicView({ cur, player, onSearch }: { cur: Current | null; player: Player; onSearch: () => void }) {
+export function MusicView({ cur, player, onSearch, onShowVideo }: { cur: Current | null; player: Player; onSearch: () => void; onShowVideo: () => void }) {
   if (!cur) {
     return (
       <div className="empty">
@@ -98,7 +98,11 @@ export function MusicView({ cur, player, onSearch }: { cur: Current | null; play
             <p title={`${cur.artist} — ${cur.album}`}>{[cur.artist, cur.album].filter(Boolean).join(' — ')}</p>
           </div>
           <div className="music-app">
-            {cur.app && <span className="chip">{cur.app}</span>}
+            {cur.app === 'YouTube Music' ? (
+              <button className="chip chip-btn" onClick={onShowVideo} title="Abrir YouTube Music en la isla">YouTube Music</button>
+            ) : (
+              cur.app && <span className="chip">{cur.app}</span>
+            )}
             {cur.internal && (
               <button className="icon-btn sm" title="Detener" onClick={player.stop}><Close /></button>
             )}

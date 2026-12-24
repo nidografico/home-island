@@ -40,10 +40,20 @@ const api = {
       ipcRenderer.invoke('lyrics:get', title, artist, duration, fromVideo)
   },
   youtube: {
-    play: (track: Track, queue: Track[]) => ipcRenderer.invoke('youtube:play', track, queue),
-    browse: (q: string) => ipcRenderer.invoke('youtube:browse', q),
+    play: (track: Track) => ipcRenderer.invoke('youtube:play', track),
+    search: (q: string) => ipcRenderer.invoke('youtube:search', q),
+    back: () => ipcRenderer.invoke('youtube:back'),
+    signIn: () => ipcRenderer.invoke('youtube:signIn'),
+    home: () => ipcRenderer.invoke('youtube:home'),
     pause: () => ipcRenderer.invoke('youtube:pause'),
-    close: () => ipcRenderer.invoke('youtube:close')
+    setHost: (rect: IslandRect | null) => ipcRenderer.send('youtube:host', rect)
+  },
+  spotify: {
+    status: (): Promise<{ connected: boolean; hasClientId: boolean }> => ipcRenderer.invoke('spotify:status'),
+    connect: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('spotify:connect'),
+    disconnect: () => ipcRenderer.invoke('spotify:disconnect'),
+    search: (q: string): Promise<{ ok: boolean; items?: Track[]; error?: string }> => ipcRenderer.invoke('spotify:search', q),
+    play: (uri: string) => ipcRenderer.invoke('spotify:play', uri)
   },
   search: {
     local: (q: string): Promise<Track[]> => ipcRenderer.invoke('search:local', q),

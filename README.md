@@ -25,10 +25,11 @@
   - En **Windows** controla cualquier app que use los controles multimedia del sistema: Spotify, Chrome, Edge, el Reproductor multimedia y otras.
 - **🎤 Letra.** La pestaña *Letra* muestra la letra sincronizada (de [LRCLIB](https://lrclib.net)), que avanza con la canción; con un clic en una línea saltas a ese momento. La isla cerrada muestra la línea que se está cantando o el título.
 - **↔️ Mueve la isla.** Está fija por defecto; actívalo con clic derecho → *Permitir mover la isla* y arrástrala desde la pastilla o desde un espacio vacío de la barra de pestañas. Si la sueltas cerca del centro superior vuelve a encajar en el notch; también puedes usar *Centrar isla* en el menú del clic derecho.
-- **🔎 Búsqueda de canciones.**
-  - *Mi música*: busca en tus carpetas de música y reproduce los archivos dentro de la isla.
-  - *En línea*: busca en el catálogo de iTunes y escucha vistas previas de 30 s sin abrir otra app.
-  - *YouTube*: los videos suenan en el reproductor de Home Island (una ventanita siempre visible), sin abrir el navegador. Con una [clave de la API de YouTube](https://developers.google.com/youtube/v3/getting-started) en Ajustes, los resultados aparecen dentro de la isla (~100 búsquedas al día gratis); sin clave, YouTube se abre dentro de Home Island para que elijas el video.
+- **🎵 Tu servicio de música.** En el modo config eliges con qué escuchas:
+  - **YouTube Music** (gratis): buscas y escuchas dentro de la isla, solo música. Sigue sonando con la isla cerrada.
+  - **Spotify**: das acceso con tu cuenta en el navegador; buscas en la isla y suena en la app de Spotify (en macOS funciona con cuentas gratis; en Windows, controlar la reproducción requiere Premium).
+  - **Apple Music** (macOS): controla la app Música.
+- **🔎 Búsqueda simple.** Un solo campo: escribes y los resultados salen del servicio elegido, con tus canciones del equipo primero.
 - **📁 Carpetas, accesos directos y estante.**
   - Suelta carpetas en la barra de accesos directos para tenerlas a un clic; se exploran dentro de la isla.
   - Arrastra archivos a la isla para guardarlos en el estante, y arrástralos de vuelta a cualquier app.
@@ -73,6 +74,17 @@ Si aparece "Windows protegió tu PC", haz clic en **Más información → Ejecut
 | Control de música | Ajustes del Sistema → Privacidad → **Automatización** | No hace falta |
 | Carpetas | Se concede al elegir cada carpeta | No hace falta |
 | Notificaciones de otras apps | Ajustes del Sistema → Privacidad y seguridad → **Acceso total al disco** | No hace falta |
+
+## Conectar Spotify (una sola vez)
+
+Spotify exige que cada app esté registrada:
+
+1. Entra a [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) y crea una app.
+2. En *Redirect URIs* agrega `http://127.0.0.1:43821/callback` y marca *Web API*.
+3. Copia el **Client ID** y pégalo en Home Island (modo config → Tu música → Spotify), o ponlo en `DEFAULT_SPOTIFY_CLIENT_ID` dentro de `src/main/spotify.ts` para que quien instale no tenga que hacerlo.
+4. Pulsa **Conectar con Spotify**: se abre el navegador para iniciar sesión y dar acceso.
+
+Mientras la app de Spotify esté en *modo desarrollo*, solo pueden conectarse las cuentas que agregues en el panel (hasta 25).
 
 ## Desarrollo
 

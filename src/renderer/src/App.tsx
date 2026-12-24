@@ -34,6 +34,8 @@ export default function App() {
   const [pinned, setPinned] = useState(false)
   /** true después de hacer clic dentro: la isla no se cierra hasta un clic fuera o Esc. */
   const [engaged, setEngaged] = useState(false)
+  /** Hay un campo de texto activo: mientras escribes, la isla nunca se cierra. */
+  const [typing, setTyping] = useState(false)
   const [tab, setTab] = useState<Tab>('music')
   const [dragging, setDragging] = useState(false)
   const [clock, setClock] = useState(() => new Date())
@@ -51,7 +53,7 @@ export default function App() {
   const dismiss = useCallback(() => setNotifs((q) => q.slice(1)), [])
 
   const setupMode = !!settings?.firstRun
-  const keepOpen = pinned || setupMode || dragging || engaged
+  const keepOpen = pinned || setupMode || dragging || engaged || typing
 
   useEffect(() => {
     const api = window.island
@@ -61,7 +63,11 @@ export default function App() {
     const offs = [
       api.media.onUpdate(setNp),
       api.island.onHover(setHover),
-      api.island.onBlur(() => setEngaged(false)),
+      api.island.onBlur(() => {
+        setEngaged(false)
+        setTyping(false)
+        ;(document.activeElement as HTMLElement | null)?.blur?.()
+      }),
       api.island.onPlacement(setPlace),
       api.settings.onChange(setSettings),
       api.notifications.onNotify((n) => setNotifs((q) => (q.some((x) => x.id === n.id) ? q : [...q, n].slice(-10)))),
@@ -140,6 +146,8 @@ export default function App() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'q') window.island.app.quit()
       if (e.key === 'Escape' && !setupMode) {
         setEngaged(false)
+        setTyping(false)
+        ;(document.activeElement as HTMLElement | null)?.blur?.()
         setPinned(false)
         setExpanded(false)
       }
@@ -216,12 +224,18 @@ export default function App() {
     >
       <div
         ref={islandRef}
-        className={cx('island', big ? 'open' : 'closed', cur && !big && !notif && 'has-media', notif && !big && 'notifying', setupMode && 'setup-mode')}
+        className={cx('island', big ? 'open' : 'closed', big && !setupMode && tab === 'search' && settings.musicService === 'ytmusic' && 'tall', cur && !big && !notif && 'has-media', notif && !big && 'notifying', setupMode && 'setup-mode')}
         onMouseDownCapture={() => {
           setEngaged(true)
           window.island.island.focus()
         }}
-        onFocus={() => setEngaged(true)}
+        onFocus={(e) => {
+          setEngaged(true)
+          if ((e.target as HTMLElement).matches('input, textarea, select')) setTyping(true)
+        }}
+        onBlur={(e) => {
+          if ((e.target as HTMLElement).matches('input, textarea, select')) setTyping(false)
+        }}
         onContextMenu={(e) => {
           e.preventDefault()
           window.island.island.menu()
@@ -249,11 +263,19 @@ export default function App() {
           >
             {cur ? (
               <>
-                <div className="pill-art" style={cur.artwork ? { backgroundImage: `url("${cur.artwork}")` } : undefined}>
-                  {!cur.artwork && <Music width={12} height={12} />}
+                {/* Arriba (junto a la cámara): solo iconos animados. */}
+                <div className="pill-top">
+                  <div className="pill-art" style={cur.artwork ? { backgroundImage: `url("${cur.artwork}")` } : undefined}>
+                    {!cur.artwork && <Music width={12} height={12} />}
+                  </div>
+                  <span className="pill-spacer" />
+                  <Visualizer playing={cur.playing} className="pill-viz" />
                 </div>
-                <Visualizer playing={cur.playing} className="pill-viz" />
-                <Marquee className="pill-text" text={pillText} />
+                {/* Debajo del notch: la canción y por dónde suena. */}
+                <div className="pill-bottom">
+                  <Marquee className="pill-text" text={pillText} />
+                  {cur.app && <span className="pill-app">{cur.app}</span>}
+                </div>
               </>
             ) : (
               <>
@@ -327,9 +349,14 @@ export default function App() {
                   </div>
                 )}
                 <div className="view">
-                  {tab === 'music' && <MusicView cur={cur} player={player} onSearch={() => setTab('search')} />}
+                  {tab === 'music' && <MusicView
+                      cur={cur}
+                      player={player}
+                      onSearch={() => setTab('search')}
+                      onShowVideo={() => setTab('search')}
+                    />}
                   {tab === 'lyrics' && <LyricsView cur={cur} player={player} state={lyr} />}
-                  {tab === 'search' && <SearchView player={player} active={tab === 'search'} hasYtKey={!!settings.youtubeApiKey} onSaveKey={(k) => update({ youtubeApiKey: k })} />}
+                  {tab === 'search' && <SearchView player={player} service={settings.musicService} onConfigure={() => setTab('settings')} />}
                   {tab === 'folders' && <FoldersView settings={settings} update={update} player={player} dragging={dragging} />}
                   {tab === 'settings' && (
                     <SettingsView settings={settings} update={update} addMusicFolder={addMusicFolder} onSetup={() => update({ firstRun: true })} />

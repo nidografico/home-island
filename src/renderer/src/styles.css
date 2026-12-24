@@ -258,10 +258,20 @@ body.moving, body.moving * { cursor: grabbing !important; }
 .island.closed.has-media { width: 340px; }
 .pill-text { order: 2; flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text); }
 .pill-viz { order: 3; }
-.notch .island.closed.has-media { width: calc(var(--notch-w) + 236px); }
-.notch .pill-viz { order: 2; }
-/* En el notch: carátula y visualizador a la izquierda, texto a la derecha de la cámara. */
-.notch .pill-text { order: 3; flex: none; width: 104px; margin-left: auto; }
+/* Sin notch: todo en una línea (carátula · canción · app · visualizador). */
+.pill-top, .pill-bottom { display: contents; }
+.pill-art { order: 1; }
+.pill-bottom .pill-text { order: 2; }
+.pill-app { order: 3; font-size: 10.5px; color: var(--dim); padding: 1px 7px; border-radius: 999px; background: var(--soft); white-space: nowrap; }
+.pill-top .pill-spacer { display: none; }
+/* Con notch: arriba solo iconos animados a los lados de la cámara; debajo, la canción y la app. */
+.notch .island.closed.has-media { width: calc(var(--notch-w) + 120px); height: calc(var(--bar) + 30px); border-radius: 0 0 18px 18px; }
+.notch .island.closed.has-media .pill { flex-direction: column; align-items: stretch; height: 100%; padding: 0; gap: 0; }
+.notch .pill-top { display: flex; align-items: center; height: var(--bar); padding: 0 14px; }
+.notch .pill-top .pill-spacer { display: block; }
+.notch .pill-bottom { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px 6px; }
+.notch .pill-bottom .pill-text { flex: 1; min-width: 0; text-align: center; }
+.notch .pill-text { font-size: 12px; }
 /* Abierta en un Mac con notch: las pestañas van a los lados de la cámara y nada queda debajo de ella. */
 .notch .panel { padding-top: 0; }
 .notch .island.open.setup-mode { height: calc(380px + var(--bar)); }
@@ -356,3 +366,43 @@ body.moving, body.moving * { cursor: grabbing !important; }
 .yt-setup { display: flex; flex-direction: column; gap: 8px; text-align: left; max-width: 520px; margin: 0 auto; }
 .yt-setup strong { color: var(--text); font-size: 14px; }
 .yt-setup input { user-select: text; }
+.notch .pill-top .pill-art { order: 1; }
+.notch .pill-top .pill-spacer { order: 2; flex: 1; }
+.notch .pill-top .pill-viz { order: 3; }
+
+/* ---------------- YouTube dentro de la isla ---------------- */
+.island.open.tall { height: 430px; }
+.yt { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.yt-bar { display: flex; align-items: center; gap: 6px; }
+.yt-search { flex: 1; padding-top: 2px; padding-bottom: 2px; }
+.yt-host { flex: 1; min-height: 0; border-radius: 14px; background: #0f0f0f; display: grid; place-items: center; }
+
+/* ---------------- Búsqueda simple ---------------- */
+.search-bar.big { padding: 6px 6px 6px 14px; border-radius: 14px; }
+.search-bar.big input { font-size: 14px; }
+.list-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); padding: 8px 8px 2px; }
+.row { cursor: pointer; }
+.row-play { color: var(--dim); opacity: 0; }
+.row:hover .row-play { opacity: 1; }
+
+/* ---------------- Servicio de música ---------------- */
+.setup-q { font-weight: 600; margin-bottom: 8px; }
+.services { display: flex; flex-direction: column; gap: 8px; }
+.service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.service {
+  position: relative; text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 14px;
+  background: var(--soft); border: 1.5px solid transparent; transition: border-color 0.15s, background 0.15s;
+}
+.service:hover { background: var(--softer); }
+.service.on { border-color: var(--accent); background: rgba(59, 158, 255, 0.1); }
+.service strong { font-size: 13px; }
+.service span { font-size: 11.5px; color: var(--dim); }
+.service-dot { position: absolute; top: 9px; right: 9px; width: 18px; height: 18px; border-radius: 50%; background: var(--softer); display: grid; place-items: center; color: #00111f; }
+.service.on .service-dot { background: var(--accent); }
+.svc-ytmusic strong::before { content: '▶ '; color: #ff3b30; }
+.svc-spotify strong::before { content: '● '; color: #1ed760; }
+.svc-apple strong::before { content: '♪ '; color: #fa2d48; }
+.service-detail { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--soft); font-size: 12px; color: var(--dim); }
+.service-detail b { color: var(--text); }
+.service-detail code { font-size: 11px; background: rgba(0, 0, 0, 0.4); padding: 1px 5px; border-radius: 5px; color: var(--text); user-select: text; }
+.service-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; }

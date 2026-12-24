@@ -15,7 +15,8 @@ import type { IslandNotification } from '../shared/types'
 import type { IslandRect, MediaCommand, Placement, Settings } from '../shared/types'
 import { getLyrics } from './lyrics'
 import { readNotch, type NotchGeometry } from './display-mac'
-import { YouTubePlayer } from './youtube'
+import { YouTubeMusicView } from './youtube'
+import * as spotify from './spotify'
 import type { Track } from '../shared/types'
 
 const WIN_W = 760
@@ -279,7 +280,8 @@ app.whenReady().then(() => {
 
   const system = createProvider()
   const mac = system instanceof MacMediaProvider ? system : null
-  const youtube = new YouTubePlayer(resource('icon.png'))
+  const youtube = new YouTubeMusicView(() => win)
+  const spotifyId = () => getSettings().spotifyClientId || spotify.DEFAULT_SPOTIFY_CLIENT_ID
   // El reproductor de YouTube de la isla tiene prioridad sobre lo que suene en el sistema.
   const provider = {
     get: async () => (await youtube.get()) ?? system.get(),
@@ -355,13 +357,38 @@ app.whenReady().then(() => {
       return { ok: false, error: (e as Error).message }
     }
   })
-  ipcMain.handle('youtube:play', (_e, track: Track, queue: Track[]) => {
-    youtube.play(track, queue)
+  ipcMain.handle('youtube:play', (_e, track: Track) => {
+    youtube.play(track)
     setTimeout(() => poller.tick(), 1500)
   })
-  ipcMain.handle('youtube:browse', (_e, q: string) => youtube.browse(q))
+  ipcMain.handle('youtube:search', (_e, q: string) => youtube.search(q))
+  ipcMain.handle('youtube:back', () => youtube.back())
+  ipcMain.handle('youtube:signIn', () => youtube.signIn())
+
+  ipcMain.handle('spotify:status', () => ({ connected: spotify.isConnected(), hasClientId: !!spotifyId() }))
+  ipcMain.handle('spotify:connect', async () => {
+    try {
+      return { ok: await spotify.connect(spotifyId()) }
+    } catch (e) {
+      return { ok: false, error: (e as Error).message }
+    }
+  })
+  ipcMain.handle('spotify:disconnect', () => spotify.disconnect())
+  ipcMain.handle('spotify:search', async (_e, q: string) => {
+    try {
+      return { ok: true, items: await spotify.search(spotifyId(), q) }
+    } catch (e) {
+      return { ok: false, error: (e as Error).message }
+    }
+  })
+  ipcMain.handle('spotify:play', async (_e, uri: string) => {
+    youtube.pause()
+    await spotify.play(spotifyId(), uri)
+    setTimeout(() => poller.tick(), 1200)
+  })
+  ipcMain.handle('youtube:home', () => youtube.home())
   ipcMain.handle('youtube:pause', () => youtube.pause())
-  ipcMain.handle('youtube:close', () => youtube.close())
+  ipcMain.on('youtube:host', (_e, rect: IslandRect | null) => youtube.setHost(rect))
   ipcMain.handle('search:reindex', () => buildIndex(getSettings().musicFolders, true))
 
   ipcMain.handle('files:list', (_e, dir: string) => listDir(dir))

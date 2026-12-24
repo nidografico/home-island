@@ -35,9 +35,15 @@ export interface Settings {
   shortcuts: string[]
   /** Mostrar en la isla las notificaciones de las demás apps. */
   mirrorNotifications: boolean
+  /** Servicio de música que eligió la persona en el modo config. */
+  musicService: MusicService
+  /** Client ID de una app de Spotify (solo si el proyecto no trae uno). */
+  spotifyClientId: string
   /** Clave de la API de datos de YouTube (opcional, se guarda solo en este equipo). */
   youtubeApiKey: string
 }
+
+export type MusicService = 'ytmusic' | 'spotify' | 'apple' | 'none'
 
 export interface Placement {
   /** Pegada al borde superior de la pantalla. */
@@ -70,7 +76,7 @@ export interface FileEntry {
 
 export interface Track {
   id: string
-  kind: 'local' | 'online' | 'youtube'
+  kind: 'local' | 'online' | 'youtube' | 'spotify'
   title: string
   artist: string
   album: string

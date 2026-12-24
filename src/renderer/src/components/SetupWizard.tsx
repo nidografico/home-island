@@ -3,6 +3,7 @@ import type { Settings } from '../../../shared/types'
 import { cx } from '../util'
 import { Island } from './Icons'
 import { PermissionRows, usePermissions } from './Permissions'
+import { MusicServicePicker } from './MusicServicePicker'
 
 interface Props {
   settings: Settings
@@ -11,7 +12,7 @@ interface Props {
   onDone: () => void
 }
 
-const STEPS = ['Bienvenida', 'Permisos', 'Preferencias']
+const STEPS = ['Bienvenida', 'Tu música', 'Permisos', 'Preferencias']
 
 export function SetupWizard({ settings, update, addMusicFolder, onDone }: Props) {
   const [step, setStep] = useState(0)
@@ -47,7 +48,13 @@ export function SetupWizard({ settings, update, addMusicFolder, onDone }: Props)
             </div>
           </div>
         )}
-        {step === 1 && status && (
+        {step === 1 && (
+          <>
+            <p className="setup-q">¿Con qué servicio escuchas música?</p>
+            <MusicServicePicker settings={settings} update={update} platform={status?.platform ?? ''} />
+          </>
+        )}
+        {step === 2 && status && (
           <PermissionRows
             status={status}
             refresh={refresh}
@@ -57,7 +64,7 @@ export function SetupWizard({ settings, update, addMusicFolder, onDone }: Props)
             }}
           />
         )}
-        {step === 2 && (
+        {step === 3 && (
           <div className="prefs">
             <Toggle label="Abrir Home Island al iniciar sesión" value={settings.launchAtLogin} onChange={(v) => update({ launchAtLogin: v })} />
             <Toggle label="Notificar cuando cambie la canción" value={settings.notifyOnTrackChange} onChange={(v) => update({ notifyOnTrackChange: v })} />

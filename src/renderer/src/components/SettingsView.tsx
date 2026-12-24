@@ -3,6 +3,7 @@ import type { Settings, UpdateStatus } from '../../../shared/types'
 import { baseName } from '../util'
 import { Close, Plus } from './Icons'
 import { PermissionRows, usePermissions } from './Permissions'
+import { MusicServicePicker } from './MusicServicePicker'
 import { Toggle } from './SetupWizard'
 
 interface Props {
@@ -39,6 +40,11 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
   return (
     <div className="settings">
       <section>
+        <h4>Servicio de música</h4>
+        <MusicServicePicker settings={settings} update={update} platform={info?.platform ?? ''} />
+      </section>
+
+      <section>
         <div className="sec-head">
           <h4>Permisos</h4>
           <button className="link" onClick={onSetup}>Abrir modo config</button>
@@ -67,29 +73,10 @@ export function SettingsView({ settings, update, addMusicFolder, onSetup }: Prop
       </section>
 
       <section>
-        <div className="sec-head">
-          <h4>YouTube</h4>
-          <button className="link" onClick={() => window.island.app.openUrl('https://developers.google.com/youtube/v3/getting-started')}>
-            Cómo obtener una clave
-          </button>
-        </div>
-        <div className="yt-key">
-          <input
-            type="password"
-            placeholder="Clave de API de YouTube (opcional)"
-            defaultValue={settings.youtubeApiKey}
-            onBlur={(e) => update({ youtubeApiKey: e.target.value.trim() })}
-            spellCheck={false}
-          />
-          <span className="row-dim">{settings.youtubeApiKey ? 'Resultados dentro de la isla' : 'Sin clave: YouTube se abre dentro de Home Island'}</span>
-        </div>
-      </section>
-
-      <section>
         <h4>General</h4>
         <div className="prefs">
           <Toggle label="Abrir al iniciar sesión" value={settings.launchAtLogin} onChange={(v) => update({ launchAtLogin: v })} />
-          <Toggle label="Mostrar la letra en la isla cerrada" value={settings.lyricsInPill} onChange={(v) => update({ lyricsInPill: v })} />
+          <Toggle label="En la isla cerrada, mostrar la letra en lugar del título" value={settings.lyricsInPill} onChange={(v) => update({ lyricsInPill: v })} />
           <Toggle label="Mostrar en la isla las notificaciones de otras apps" value={settings.mirrorNotifications} onChange={(v) => update({ mirrorNotifications: v })} />
           <Toggle label="Notificar cambios de canción" value={settings.notifyOnTrackChange} onChange={(v) => update({ notifyOnTrackChange: v })} />
           <Toggle label="Actualizar automáticamente desde GitHub" value={settings.autoUpdate} onChange={(v) => update({ autoUpdate: v })} />
