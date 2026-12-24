@@ -21,6 +21,7 @@ const api = {
     setRect: (r: IslandRect) => ipcRenderer.send('island:rect', r),
     setInteractive: (on: boolean) => ipcRenderer.send('island:interactive', on),
     focus: () => ipcRenderer.send('island:focus'),
+    diag: (event: string, data?: unknown) => ipcRenderer.send('diag', event, data),
     menu: () => ipcRenderer.send('island:menu'),
     dragStart: () => ipcRenderer.send('island:dragStart'),
     dragEnd: () => ipcRenderer.send('island:dragEnd'),

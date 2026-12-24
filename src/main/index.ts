@@ -14,6 +14,7 @@ import { NotificationMirror } from './notifications'
 import type { IslandNotification } from '../shared/types'
 import type { IslandRect, MediaCommand, Placement, Settings } from '../shared/types'
 import { getLyrics } from './lyrics'
+import { diag } from './diag'
 import { readNotch, type NotchGeometry } from './display-mac'
 import { YouTubeMusicView } from './youtube'
 import * as spotify from './spotify'
@@ -82,7 +83,10 @@ function position(): void {
 function guardPosition(): void {
   if (!win || drag || !expected) return
   const [x, y] = win.getPosition()
-  if (x !== expected.x || y !== expected.y) win.setBounds({ ...expected, width: WIN_W, height: WIN_H })
+  if (x !== expected.x || y !== expected.y) {
+    diag('window:moved-by-system', { x, y, expected })
+    win.setBounds({ ...expected, width: WIN_W, height: WIN_H })
+  }
 }
 
 // ---------- Mover la isla arrastrándola ----------
@@ -183,9 +187,12 @@ function createWindow(): void {
   // Clic fuera de la isla (en otra app o el escritorio) = soltarla.
   // macOS a veces quita el foco aunque el cursor siga sobre la isla: en ese caso no se suelta.
   win.on('blur', () => {
-    if (dialogOpen || cursorOverIsland(24)) return
+    const over = cursorOverIsland(24)
+    diag('window:blur', { dialogOpen, cursorOverIsland: over, cursor: screen.getCursorScreenPoint() })
+    if (dialogOpen || over) return
     win?.webContents.send('island:blur')
   })
+  win.on('focus', () => diag('window:focus'))
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }
@@ -215,6 +222,7 @@ function startHoverWatcher(): void {
     // Abierta: margen amplio para que rozar el borde no la cierre.
     const inside = cursorOverIsland(islandRect.height > 60 ? 28 : 4)
     if (inside !== hovering) {
+      diag('hover', { inside, cursor: screen.getCursorScreenPoint(), rect: islandRect })
       hovering = inside
       win.setIgnoreMouseEvents(!(inside || forceInteractive), { forward: true })
       win.webContents.send('island:hover', inside)
@@ -327,6 +335,8 @@ app.whenReady().then(() => {
   ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => setSettings(patch))
 
   ipcMain.on('island:rect', (_e, r: IslandRect) => { islandRect = r })
+  ipcMain.on('diag', (_e, event: string, data?: unknown) => diag(event, data))
+  diag('start', { version: app.getVersion(), bounds: win?.getBounds(), display: screen.getPrimaryDisplay().bounds })
   ipcMain.on('island:interactive', (_e, on: boolean) => {
     forceInteractive = on
     win?.setIgnoreMouseEvents(!(on || hovering), { forward: true })

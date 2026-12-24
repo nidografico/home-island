@@ -406,3 +406,6 @@ body.moving, body.moving * { cursor: grabbing !important; }
 .service-detail b { color: var(--text); }
 .service-detail code { font-size: 11px; background: rgba(0, 0, 0, 0.4); padding: 1px 5px; border-radius: 5px; color: var(--text); user-select: text; }
 .service-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+
+.close-btn { background: var(--soft); }
+.close-btn:hover { background: rgba(248, 113, 113, 0.18); color: var(--bad); }

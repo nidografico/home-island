@@ -12,7 +12,7 @@ import { Marquee } from './components/Marquee'
 import { LyricsView } from './components/LyricsView'
 import { useLyrics } from './lyrics'
 import { NotificationCard } from './components/NotificationCard'
-import { Folder, Gear, Island, Lyrics as LyricsIcon, Music, Pin, Search } from './components/Icons'
+import { Close, Folder, Gear, Island, Lyrics as LyricsIcon, Music, Pin, Search } from './components/Icons'
 
 type Tab = 'music' | 'lyrics' | 'search' | 'folders' | 'settings'
 
@@ -64,9 +64,12 @@ export default function App() {
       api.media.onUpdate(setNp),
       api.island.onHover(setHover),
       api.island.onBlur(() => {
+        const el = document.activeElement as HTMLElement | null
+        const isTyping = !!el && el.matches('input, textarea, select')
+        api.island.diag('island:blur-received', { isTyping })
+        if (isTyping) return // escribiendo: solo se cierra con Esc o el botón
         setEngaged(false)
         setTyping(false)
-        ;(document.activeElement as HTMLElement | null)?.blur?.()
       }),
       api.island.onPlacement(setPlace),
       api.settings.onChange(setSettings),
@@ -98,6 +101,10 @@ export default function App() {
   useEffect(() => {
     window.island.island.setInteractive(keepOpen)
   }, [keepOpen])
+
+  useEffect(() => {
+    window.island.island.diag('state', { expanded, hover, engaged, typing, pinned, dragging, setupMode })
+  }, [expanded, hover, engaged, typing, pinned, dragging, setupMode])
 
   // Cada notificación se ve unos segundos (se pausa con el cursor encima).
   useEffect(() => {
@@ -190,6 +197,16 @@ export default function App() {
       window.removeEventListener('mouseup', up)
     }
   }, [])
+
+  /** Cerrar la isla a propósito (botón ✕ o Esc). */
+  const closeIsland = () => {
+    window.island.island.diag('close:button')
+    setPinned(false)
+    setEngaged(false)
+    setTyping(false)
+    ;(document.activeElement as HTMLElement | null)?.blur?.()
+    setExpanded(false)
+  }
 
   const beginDrag = (e: React.MouseEvent) => {
     if (e.button !== 0 || settings?.lockPosition !== false) return
@@ -301,13 +318,18 @@ export default function App() {
                     </button>
                   )
                   const pinBtn = (
-                    <button
-                      className={cx('icon-btn sm', pinned && 'on')}
-                      title={pinned ? 'Desfijar (Esc)' : 'Mantener abierta'}
-                      onClick={() => setPinned(!pinned)}
-                    >
-                      <Pin width={14} height={14} />
-                    </button>
+                    <>
+                      <button
+                        className={cx('icon-btn sm', pinned && 'on')}
+                        title={pinned ? 'Desfijar' : 'Mantener abierta'}
+                        onClick={() => setPinned(!pinned)}
+                      >
+                        <Pin width={14} height={14} />
+                      </button>
+                      <button className="icon-btn sm close-btn" title="Cerrar la isla (Esc)" onClick={closeIsland}>
+                        <Close width={13} height={13} />
+                      </button>
+                    </>
                   )
                   // Mac con notch: las pestañas se reparten a ambos lados de la cámara.
                   if (place.notch && place.centered) {

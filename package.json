@@ -1,7 +1,7 @@
 {
   "name": "home-island",
   "productName": "Home Island",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Una isla dinámica de código abierto para Windows y macOS: música, carpetas y búsqueda de canciones sin salir de la isla.",
   "main": "./out/main/index.js",
   "author": "Home Island contributors",
